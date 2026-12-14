@@ -1,0 +1,12 @@
+{
+  "title": "Fictional calibration review",
+  "nodes": [
+    {"id": "prepare", "label": "Prepare a reference tile", "group": "Preparation", "source": "Fictional calibration brief, §1"},
+    {"id": "scan", "label": "Scan reference tile", "group": "Measurement", "source": "Fictional calibration brief, §2"},
+    {"id": "verify", "label": "Verify calibration", "group": "Review", "source": "Fictional calibration brief, §3"}
+  ],
+  "edges": [
+    {"from": "prepare", "to": "scan", "kind": "sequence", "source": "Fictional calibration brief, §2"},
+    {"from": "scan", "to": "verify", "kind": "sequence", "source": "Fictional calibration brief, §3"}
+  ]
+}
