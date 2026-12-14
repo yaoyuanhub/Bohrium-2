@@ -1,0 +1,1 @@
+{"slide_no":1,"claim":"The synthetic fraction was 12.5%.","type":"text","locator":"The example's fictional source sentence","quote":"The synthetic example assigns 12.5% to condition A.","figure_mode":null}

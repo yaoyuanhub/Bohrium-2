@@ -1,0 +1,13 @@
+{
+  "deck_meta": {},
+  "slides": [
+    {
+      "no": 1,
+      "role": "result",
+      "layout": "bullets",
+      "title": "Synthetic demonstration",
+      "bullets": ["The synthetic example assigns 12.5% to condition A."],
+      "notes": "Begin by identifying the fictional group A. Explain that this example illustrates how the result box is bound to a template and linked to a specific source."
+    }
+  ]
+}

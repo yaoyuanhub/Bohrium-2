@@ -1,71 +1,50 @@
 ---
-name: academic-slide-template-adapter
-description: 将科研材料装配进可编辑的 PowerPoint 模板。用于学术汇报、起始稿版式适配、逐页证据定位、渲染和模板合规核验。
-version: 2.0.0
+name: academic-template-fit
+description: 将科研材料或起始学术幻灯片适配到指定 PPTX 模板。用真实母版、版式和占位符生成原生可编辑演示文稿，并交付页级来源、模板落点对账、五维对照及真实渲染预览。适用于有模板或格式约束的学术 PPT 任务。
 ---
 
-# 学术汇报模板适配
+# 学术幻灯片模板适配
 
-在 Skill 所在目录运行入口。它读入案例和材料，按工单规划整册，保存 PPTX、渲染件及核对记录。将模板作为格式来源，将研究材料作为科学主张和数值的来源。入口在解析参数前会初始化日志。本地环境若无法写入默认的 `/app/output`，先将 `OUTPUT_DIR` 设为可写目录。PowerShell 中可用 `$env:OUTPUT_DIR = "$PWD/demo-output"`。
+先打开 `/input/case.json` 和 `/input/task.md`。把 case_id 和 output_contract 的每个字段保留到 `/app/output/result.json`，以 in_progress 写盘。从 `/input` 中定位实际起始演示稿、目标模板、论文、图表和约束。记录受众、时长、页数、字号下限和图号要求。正式材料以真实文件为准。工作文件放在 `/app/work`，完成一个阶段便更新结果。每次改写后核对所有原合同字段是否仍在。先走完各阶段，再逐页打磨。到约 48 次请求或 700 秒时，用剩余时间保存已有 PPTX、报告和未完成项。
 
-```bash
-python3 -B scripts/main.py --input /input --output /app/output
-```
+## 读模板与材料
 
-## 输入与调用
-
-| 参数 | 用法 |
-|---|---|
-| `--input`、`--output` | 默认读取 `INPUT_DIR`、`OUTPUT_DIR`，缺省分别为 `/input`、`/app/output`。使用独立输出目录。 |
-| `--template` | 指定 PPTX 或 POTX。自动发现优先名称含 template、master、layout、theme、brand、style 的包，再取顺序最前的候选。 |
-| `--deck` | 指定起始稿，否则按 start、deck、draft、current、original、source 查找，再回退到模板。可读起始稿优先作为装配底包。 |
-| `--slides` | 覆盖工单页数。工单也可指定模式、源材料保留要求、页脚、是否编号、字号下限和听众。 |
-| `--no-pdf` | 跳过 PDF 导出，保留 PPTX 以及可执行的检查。 |
-
-加载 `case.json`，递归发现工单和素材。材料类型按 Markdown、纯文本、DOCX、PDF、TeX 排序，同类型优先较大文件。提取时保留已读候选中最长的文本，达到 1500 个字符即可提前结束。PDF 调用 `pdftotext -layout`。输入中的 task.md 也可能成为候选，应结合 `sources` 和逐页引句核对实际来源。发现 PNG、JPEG、BMP、GIF 时排除文件名中含 logo 的素材。
-
-## 从材料到演示文件
-
-1. 启动时先写部分结果。读取案例标识、工单和原始 `output_contract`。保留合同键名。字典合同中的未知字段保留其声明值，字段名列表中的未知项填 null。
-2. 打开底包，读取页面尺寸、母版、版式、主题和占位符。先输出模板规格，再补每页使用的版式。选定的底包损坏、缺少主文档或没有可读底包时，直接生成宽屏骨架并标为 `synthetic`。这一规则也适用于选定起始稿损坏、同时另有模板的情况。
-3. 从标题、章节、段落和原句形成封面、提纲、正文、可用的图页和收尾。显式页数控制分页；正文按可用章节和证据分配。摘句时保留数值的小数点，优先结果数字、统计或图表提示；收尾优先补充尚未使用的证据。逐页记录主张、原句、章节或页码定位和讲解文字。
-4. 用底包已有版式生成新的页对象。把标题、正文、页脚与页码写入相应的模板占位符，保留版式关系和主题字形。起始稿提供装配结构，原页会替换为根据材料规划的新页。模板缺正文位时记录偏差；页脚、页码需要时可用自由文本回退。
-5. 依正文框宽高和字符类型估算文字高度，按字号阶梯尝试排版；达到工单字号下限后，必要时截短并记录。图片按长宽比装入可用区域。源材料缺图注时保留不确定性。页级讲稿位于 `result.json → content_map.slides[].notes`。
-6. 打包后按 SHA-256 比对底包的母版、版式和主题。若发现漂移，从原件恢复对应部件再打包。版面改动可以用相同输入重跑。
-7. 用 LibreOffice 导出 PDF，再用 `pdftoppm` 生成最多前三页预览。复核整份 PDF 的页数、尺寸、字体及文字位置。保存逐页差异和归档信息，完成合同回填。
-
-## 读取交付物
-
-| 文件 | 核查内容 |
-|---|---|
-| `presentation.pptx`、`presentation.pdf`、`preview/*.png` | 可编辑源文件、实际导出件与预览。 |
-| `result.json` | `case_id`、`status`、原合同字段、`editable_source`、`export_artifact`、`sources`、`content_map.slides`、`compliance_checks`、`changes`、`runtime`、`workorder_echo`、`rollback`、`errors`、`exceptions`、`degradations`、`uncertainty` 与 `pending_human`。 |
-| `template_spec.json` | 模板与各部件摘要、页面与备注尺寸、主题字体色板、母版样式、占位符和最终逐页绑定。 |
-| `format_compliance.json` | CI-01 至 CI-16 的实测值、结论、XML 部件与片段定位。 |
-| `run_context.json`、`run.log` | 工单与各页构建上下文，逐阶段写盘的运行记录。 |
-| `export_check.json` | PDF 回读、字体实测与替换、页面文字边界、预计溢出、降级原因。 |
-| `page_diff.md`、`version_history.md` | 模板和成稿逐页对照、引文匹配、待复核项、检查时的文件摘要和回退方法。 |
-
-## 判定、降级与运行条件
-
-CI-01/02 比对页数和尺寸，03–05 检查母版、版式、主题，06/07 检查绑定和占位符，08–12 检查标题、字号、行距、字体与颜色，13–16 核对页脚、页码、溢出和讲稿。格式证据包含部件名、定位器、摘录与回读标记。对照报告对引句折叠空白后查找，也记录可核实的截断前缀。引文缺失、无法抽取和版式偏差均应结合具体页面复核。
-
-运行使用 Python 3 标准库。将 `soffice`（或 `libreoffice`）、`pdftoppm`、`pdftotext`、`pdffonts` 和可用的 `fc-match` 放在 PATH 中。缺少渲染器时保留已有源文件与降级记录；PDF 无文本层时需要补充可抽取材料。导出字体受本机安装字体影响。字号模型依据字符宽度和行高估算，应同时查看 PDF 页内文字回读。母版样式解析以首个母版为主，讲稿交付在 JSON。运行异常会记录在结果中，入口正常返回时也要检查 `status`。真实模板、两组合规检查、成功的 PDF 导出与导出核查、无运行错误共同决定 `ok`。
-
-平台每例预算为 900 秒、64 次模型请求。尽早运行入口并检查中间产物，导出调用有独立超时。操作 Agent 接近 780 秒时应转入收尾，交付已写盘的部分结果。此时间点由操作 Agent 掌握。
-
-## 合成示例与自检
+脚本根目录为 `/skills/weekly-skill/scripts`。在本地用本目录的 `scripts`。需要 Python 3.8+。标准构建依赖 python-pptx 1.0+ 和 Pillow，原 PDF 图块抽取用 PyMuPDF，导出用 LibreOffice 或 Windows PowerPoint，以及 Poppler、MuPDF、Ghostscript 或 PyMuPDF。
 
 ```bash
-python3 -B scripts/main.py --help
-python3 -B scripts/selfcheck.py
+SCRIPT=/skills/weekly-skill/scripts
+python "$SCRIPT/probe_template.py" "$TEMPLATE" --out /app/work/template_report.json
+python "$SCRIPT/extract_pdf.py" "$PAPER" --outdir /app/work/extracted
 ```
 
-自检在临时目录生成表面降温实验短文、八页工单与可打开的合成模板，并用与正式运行相同的入口构建。它验证页数、母版、逐项证据、PDF 文件头、空目录和受损输入。各项检查与临时目录清理都成功时，最后输出 `SELF-CHECK PASSED`。Windows 会锁定仍打开的 PPTX；自检可能在全部检查通过后，于清理临时目录时报 WinError 32。要在 Windows 上复核并保留可打开的产物，可在 Skill 根目录用以下两条命令生成工作目录并运行正式入口：
+- 用探查结果的真实母版、版式名称、占位符索引、几何尺寸、主题色和 major/minor font 决定页型。探查失败时用默认布局建立可用副本，并登记降级原因。
+- 直接读取原 PDF 及其页码。PyMuPDF 抽图入口提供逐页图块清单及字数，读取正文可直接调用 `page.get_text("text")`。扫描件用 OCR 或整页渲染并核对出处。文本、可编辑 PPTX 和表格从相应文件读取。图块失效时可取可靠的原页区域或整页，并在证据中记 `figure_mode=page_render`。
+- 改稿任务先读取起始 PPTX 的实际文本、现有图表、关系和备注。计划逐页标明重复、合并、拆页等改动以及对应原页。保留任务要求保留的内容及原有图表可编辑性。根据要求使用目标模板布局，避免把模板示范页误算为正式演示页。构建器会保留源模板中的既有页面。发现这些页面需要保留、替换或剔除时，在页计划和变更报告中明确说明，并对照任务的页数与起始稿约束。
+
+## 页计划与来源
+
+在 `/app/work/deck.json` 写 `deck_meta` 和 `slides`。每页有 `no, role, layout, title, notes`，按需包含 `subtitle, bullets, columns, table.rows, figure, title_size, body_size`。页型为 `title, section, bullets, bullets+figure, two-col, table, figure, closing, blank`。图对象为 `{path, caption, source_locator}`，路径可从工作目录直接打开。优先按问题、方法、主要结果、限制、结论形成顺序。超页数限制时合并方法细节，保留主要结果及限制并登记取舍。每页备注尽量 40–600 字，包含对应证据、串场和解释，避免复读页中文字。
+
+将 `evidence_map.jsonl` 写成每行一个 `{slide_no, claim, type, locator, quote, figure_mode}`。百分比、小数和单位按原始文本核对，图表保留编号和来源，无法核实的结论写入 uncertainty。表格行用字符串保留显示精度与单位。视觉内容按原图等比适配，图表嵌入后打开核对实际效果。
+
+## 双份构建与核验
 
 ```bash
-python3 -B -c "import sys,pathlib;sys.path.insert(0,'scripts');import selfcheck;selfcheck.build_case(pathlib.Path('demo-input'))"
-python3 -B scripts/main.py --input demo-input --output demo-output --slides 8
+python "$SCRIPT/pptx_build.py" /app/work/deck.json /app/output/deck.pptx "$TEMPLATE" --report /app/work/template_report.json --log /app/output/layout_log.json
+python "$SCRIPT/pptx_build.py" /app/work/deck.json /app/work/baseline.pptx --log /app/work/baseline_log.json
+python "$SCRIPT/fit_audit.py" /app/output/deck.pptx --deck /app/work/deck.json --report /app/work/template_report.json --baseline /app/work/baseline.pptx --log /app/output/layout_log.json --out /app/output/fit_audit.json
+python "$SCRIPT/pptx_verify.py" /app/output/deck.pptx /app/work/deck.json --evidence /app/work/evidence_map.jsonl --out /app/output/verify_report.json
+python "$SCRIPT/render_preview.py" /app/output/deck.pptx --outdir /app/output/previews
 ```
 
-入口和装配位于 `scripts/main.py`，抽取、页规划和 OOXML 发射位于 `scripts/verify.py`；`scripts/spec.py` 实现模板、逐项合规、回退和渲染回读；`scripts/reports.py` 写运行记录。完整字段说明见 `references/artifact_schema.md`。更换模板时重跑同一入口，保留原始输入，通过工单、逐页证据与渲染件定位变化。
+- 目标稿填入模板原生占位符。模板字体交给主题继承，显式覆盖仅用于案例要求的字体。强调色取探查获得的主题 Accent。缺少适用占位符时使用原生文本框，单独标明继承层级。缺 python-pptx 时仍可用标准库构建可编辑稿，登记继承降级。
+- 默认先估算中英字符行宽，用 18→16→14→12→11→10 pt 阶梯。案例字号限制高于默认下限时，压缩前检查并重排。出现 trim 或明显挤压时，按证据优先级压缩文字或重新分页，再跑校验。图、图注和表格在渲染件中核查是否可读。
+- 同一页计划另做无模板基线。对账 `format_fit` 逐页读取版式、字体、配色和文字落点，`inheritance` 记录母版、版式、占位符与文本框，`diff` 对照标题、正文、字号、颜色、版式。`audit_gate` 区分是否真正执行。对照量只反映本案例的模板适配变化。
+- 按 `verify_report.json` 回查页数、正文、备注、图像、形状边界和证据。未提供 evidence 时检查标 skipped。某页无记录时失败，数值未在同页 quote 出现时登记警告并回到原文核查。自动检查只覆盖可见文本和文件结构，对原稿、字体回退和科学结论仍要逐页复查。
+- 导出后按实际 PDF 页数、PNG 和源 PPTX 页数核对。打开至少一页图文页和一页表格页。确认 PDF 和 PNG 齐备后把 PDF 复制到 `/app/output/deck.pdf`。导出缺失或文件不一致时保存 PPTX，注明具体状态及原因。
+
+## 逐步填写结果
+
+在 `/app/output` 保存 `deck.pptx`、`deck.pdf`、`previews/`（成功时）、`deck.v1.json`、`evidence_map.jsonl`、`template_report.json`、`layout_log.json`、`fit_audit.json`、`verify_report.json` 和 `result.json`。将 `fit_audit.json` 的 format_fit、inheritance、diff 分别填入 `format_fit_table`、`inheritance_chain`、`slide_diff`。内嵌证据行，并交付 `font_color_layout_mapping`、`gain`、`render`、`verification`、`degrade_chain`、`uncertainty`、`changelog`。gain 读取实际 fit_match_rate、diff_changed_pages 和对账未达页数。保留 case_id 以及规定的原字段名和嵌套结构。附件路径必须指向实际交付文件。
+
+状态使用 complete、partial、failed、blocked，分别表示关键链路完整、有可评部分、运行失败无可用件或输入阻塞。若模板、证据或渲染检查未执行，说明缺口与影响，再保存结构化结果。
