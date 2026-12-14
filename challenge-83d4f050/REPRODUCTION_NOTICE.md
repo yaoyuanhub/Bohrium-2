@@ -1,0 +1,5 @@
+# Source attribution
+
+This is a local adaptation (AB) of a reproduction of the public Bio-Pathway Figure Skill v5.4.1 by the bio-pathway-figure contributors. The reference submission was made by sddy on Playground, attempt 145616. The submitting account performed the local reproduction and audit. Credit for the Skill, scripts, examples, documentation and design belongs to the upstream contributors.
+
+The source is the `yourhoneypomelo-cell/bio-pathway-figure-skill` repository at commit `26d0f132db147f54a104144885af834aa596d0ca`. Original code and local changes are distributed with the original copyright and MIT permission notice in `LICENSE`. The twelve implementation and documentation paths match the public list for the reference submission. The original competition archive was unavailable for bytewise inspection. This reproduction makes no claim to the upstream author's score or public-repository bonus.
