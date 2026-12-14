@@ -1,0 +1,234 @@
+{
+  "schema_version": "1.0.0",
+  "case_id": "DEMO-THERMAL-01",
+  "diagram_type": "graphical_abstract",
+  "title": "Illustrative example · Layered insulation reduces heat loss",
+  "subtitle": "Passively cooled enclosure under a 20 °C bench condition",
+  "panel_label": "a",
+  "journal_preset": "elsevier_ga",
+  "layout": {
+    "mode": "four_stage",
+    "h_gap": 34,
+    "v_gap": 28,
+    "panel_width": 196,
+    "show_stage_arrows": true
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "file": "sample_paper_summary.md"
+    },
+    {
+      "id": "s2",
+      "file": "sample_results_data.csv"
+    }
+  ],
+  "panels": [
+    {
+      "id": "problem",
+      "role": "problem",
+      "title": "1. Research question",
+      "takeaway": "Compare heat loss",
+      "source_ref": {
+        "file": "sample_paper_summary.md",
+        "location": "Question",
+        "evidence": "limits heat loss from a passively cooled enclosure"
+      }
+    },
+    {
+      "id": "method",
+      "role": "method",
+      "title": "2. Intervention",
+      "takeaway": "Common bench condition",
+      "source_ref": {
+        "file": "sample_paper_summary.md",
+        "location": "Setup",
+        "evidence": "held at an ambient temperature of 20 °C"
+      }
+    },
+    {
+      "id": "results",
+      "role": "results",
+      "title": "3. Main result",
+      "takeaway": "24 W with layered panel",
+      "source_ref": {
+        "file": "sample_results_data.csv",
+        "location": "Data rows 1–3",
+        "evidence": "Bare shell 48 W, Foam panel 35 W, Layered panel 24 W"
+      }
+    },
+    {
+      "id": "scope",
+      "role": "conclusion",
+      "title": "4. Conclusion",
+      "takeaway": "Bench scale only",
+      "source_ref": {
+        "file": "sample_paper_summary.md",
+        "location": "Scope",
+        "evidence": "comparison applies to the bench-scale configuration"
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "shell",
+      "panel": "problem",
+      "label": "Bare enclosure",
+      "entity_type": "device",
+      "sublabel": "Reference configuration",
+      "source_ref": {
+        "file": "sample_paper_summary.md",
+        "location": "Question",
+        "evidence": "bare shell lost heat through the wall"
+      }
+    },
+    {
+      "id": "layered",
+      "panel": "method",
+      "label": "Layered panel",
+      "entity_type": "material",
+      "sublabel": "20 °C ambient",
+      "source_ref": {
+        "file": "sample_paper_summary.md",
+        "location": "Setup",
+        "evidence": "layered panel used the same external enclosure"
+      }
+    },
+    {
+      "id": "heat",
+      "panel": "results",
+      "label": "24 W heat loss",
+      "entity_type": "metric",
+      "sublabel": "Half the baseline",
+      "source_ref": {
+        "file": "sample_results_data.csv",
+        "location": "Data row 3",
+        "evidence": "Layered panel,24,2"
+      }
+    },
+    {
+      "id": "scope_limit",
+      "panel": "scope",
+      "label": "Bench test",
+      "entity_type": "condition",
+      "sublabel": "Controlled environment",
+      "source_ref": {
+        "file": "sample_paper_summary.md",
+        "location": "Scope",
+        "evidence": "Outdoor operation was not evaluated"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "intervention",
+      "source": "shell",
+      "target": "layered",
+      "relation_type": "transforms",
+      "label": "insulate",
+      "source_ref": {
+        "file": "sample_paper_summary.md",
+        "location": "Setup",
+        "evidence": "foam and layered panels covered the same wall area"
+      }
+    },
+    {
+      "id": "measured",
+      "source": "layered",
+      "target": "heat",
+      "relation_type": "leads_to",
+      "label": "measure",
+      "source_ref": {
+        "file": "sample_paper_summary.md",
+        "location": "Results",
+        "evidence": "layered panel yielded 24 W"
+      }
+    },
+    {
+      "id": "bounded",
+      "source": "heat",
+      "target": "scope_limit",
+      "relation_type": "causal",
+      "label": "limits",
+      "source_ref": {
+        "file": "sample_paper_summary.md",
+        "location": "Scope",
+        "evidence": "comparison applies to the bench-scale configuration"
+      }
+    }
+  ],
+  "embedded_bars": [
+    {
+      "id": "heat_bars",
+      "panel": "results",
+      "title": "Wall heat loss",
+      "unit": "W",
+      "max_value": 60,
+      "source_ref": {
+        "file": "sample_results_data.csv",
+        "location": "Data rows 1–3",
+        "evidence": "48 W, 35 W, 24 W"
+      },
+      "items": [
+        {
+          "label": "Bare shell",
+          "value": 48,
+          "error": 3,
+          "color": "#64748B"
+        },
+        {
+          "label": "Foam panel",
+          "value": 35,
+          "error": 2,
+          "color": "#0072B2"
+        },
+        {
+          "label": "Layered panel",
+          "value": 24,
+          "error": 2,
+          "color": "#009E73"
+        }
+      ]
+    }
+  ],
+  "legend": [
+    {
+      "kind": "edge",
+      "relation_type": "leads_to",
+      "label": "Observed outcome"
+    },
+    {
+      "kind": "series",
+      "label": "Bare shell",
+      "color": "#64748B"
+    },
+    {
+      "kind": "series",
+      "label": "Foam panel",
+      "color": "#0072B2"
+    },
+    {
+      "kind": "series",
+      "label": "Layered panel",
+      "color": "#009E73"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "conditions",
+      "text": "Synthetic demonstration. Error bars show one standard deviation across three runs.",
+      "source_ref": {
+        "file": "sample_paper_summary.md",
+        "location": "Results",
+        "evidence": "one standard deviation across three runs"
+      }
+    }
+  ],
+  "uncertainties": [
+    {
+      "element_id": "scope_limit",
+      "severity": "info",
+      "reason": "Outdoor operation was not evaluated."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "chart_type": "bar",
+  "x_col": "configuration",
+  "y_col": "loss_w",
+  "err_col": "sd_w",
+  "x_label": "Wall configuration",
+  "y_label": "Heat loss",
+  "y_unit": "W",
+  "title": "Bench heat loss",
+  "panel_label": "b",
+  "width_mm": 89,
+  "height_mm": 68
+}
