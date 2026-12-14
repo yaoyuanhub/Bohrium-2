@@ -6,7 +6,7 @@ description: Build or surgically edit bio pathway figures (SVG, draw.io, 300 DPI
 # Bio-Pathway Figure
 
 ## Contract & Honesty
-- **Sources & Path:** `SKILL_DIR=/skills/weekly-skill` (or `Base dir` in `<skill_resources>` locally). Ground entities/PTMs/compartments/edges/values in `/input/` & `figure-workorder.json`; ignore wrong `domain`. Pass terse 2w `source_ref=` (e.g. `"p3 Fig2"`, `"quant.csv"`) on every entity/edge (or `Canvas(...,default_source_ref=...)`).
+- **Sources & Path:** `SKILL_DIR=/skills/weekly-skill` (or `Base dir` in `<skill_resources>` locally). Ground entities/PTMs/compartments/edges/values in `/input/` & `figure-workorder.json`; ignore wrong `domain`. Pass precise `source_ref=` (e.g. `"p3 Fig2"`, `"quant.csv"`) on every entity/edge (or `Canvas(...,default_source_ref=...)`).
 - **Status & Outputs (`/app/output/`):** `complete` | `partial` (missing aux/fallback/conflict -- disclose via `add_conflict_callout` + `--status partial`/`exceptions`) | `blocked` (corrupt/missing primary, no fake fig). Emit `.svg` (+`.drawio`), 300 DPI `.png`, 1p `.pdf`, `edit_record.json`, `result.json` (`output_contract` keys).
 - **Text & CJK:** 1-3w labels (`sublabel` for sites/aliases); keep `case_id`, filenames, page refs, palettes, wrong domains, OCR/pipeline notes, `snake_case` off SVG/callouts (put in `exceptions`/`--decision`). Plots/CJK: `Agg`, `unicode_minus=False`, `figsize=(ew/96,eh/96)`, `Noto Sans CJK SC`/`WenQuanYi Zen Hei`/`Microsoft YaHei`/`SimHei`.
 
@@ -20,6 +20,12 @@ description: Build or surgically edit bio pathway figures (SVG, draw.io, 300 DPI
 For an existing SVG, match a unique original label, then call se.set_text on the full text element for a single-line correction. It keeps mixed inline styles. If a boundary is ambiguous, inspect and edit the specific spans. Save to a separate path and pass --edit-log with --diff-source. Check unaffected labels and styles in the preview.
 
 Read case.json first. Always pass --case-json and --intake on export. Provide custom scientific fields from actual evidence via --extra-json before checkpoint. A [CONTRACT] warning names unresolved fields. Fix once where evidence permits, otherwise describe the limit. Keep real status and case_id. Respect 64 requests, 900 seconds and 16384 tokens per response including reasoning.
+
+## Before drawing and during the single repair
+
+Use only reported species and locations. Give each entity/edge a source_ref="file.txt#L3" (1-based physical lines, ranges #L3-L5) or "paper.pdf#p2" (file page). Keep a figure/table/row key in evidence= and context in condition=. File-only refs and free text need manual checking. Separate conditions visibly. A locator cannot validate interpretation.
+- State polarity explicitly. Use "association" for nondirectional evidence. For a proposed inhibitory link use polarity="inhibition", support="hypothesis". Keep directness="indirect" if the route is indirect, with ? for tentative evidence. Never promote correlation, transport, conflicting signs or loss-of-function to activation. Show conflicts in a callout, support="conflict", and report partial. For measured associations leave support unset or use "observed". Use support="unknown" for unresolved direction.
+- Define the membrane first, then add_receptor(...,membrane_id="pm") only for a matching transmembrane receptor. Horizontal/vertical membranes align its center and orientation within their span. Place peripheral and antibody glyphs manually. Check neighbors after alignment. Resolve SOURCE_LOCATOR, GLYPH_MISMATCH or REVIEW_EVIDENCE against the primary evidence in the same repair pass.
 
 ## Grammar
 - **3-Axis & Reactions:** *polarity* (marker+color) x *directness* (solid/dashed/dotted) x *PTM/LOF* (`ptm`,`lof`); unresolved=`unspecified`. `conversion`=substrate->product only; enzymes via `add_catalysis_to_edge`; cofactors via `add_cofactor_arc(eid,sub,prod)` (`""` for 1-sided).
@@ -40,13 +46,13 @@ r=c.add_cell(cid,label,x,y,w,h,kind="t_cell",membrane_thickness=11,row_label=Non
 r=c.add_organelle(oid,label,x,y,w,h,kind="mitochondrion")#nucleus|er|golgi|vesicle
 c.add_receptor(rid,label,cx,cy,w=130,h=46,orientation="h",archetype="dimer",sublabel=None,log2fc=None,is_na=False,lof=False,ptm=None,compartment=None,source_ref=None)
 #h|v; single_pass|dimer|channel|gpcr|peripheral|antibody_y
-c.add_node(nid,label,cx,cy,w=136,h=48,kind="protein",shape=None,sublabel=None,log2fc=None,is_na=False,lof=False,ptm=None,ptm_pos="ne",conflict=False,italic=None,auto_size=True,compartment=None,species="human",weight=None,significance=None,source_ref=None)
+c.add_node(nid,label,cx,cy,w=136,h=48,kind="protein",shape=None,sublabel=None,log2fc=None,is_na=False,lof=False,ptm=None,ptm_pos="ne",conflict=False,italic=None,auto_size=True,compartment=None,species="unknown",weight=None,significance=None,source_ref=None)
 #protein|receptor|kinase|enzyme|phosphatase|tf|gene|complex|metabolite|drug|cytokine|process|cell
-c.add_dna_tss(did,gene_label,cx,cy,w=170,motif=None,log2fc=None,is_na=False,compartment=None,species="human",source_ref=None)
+c.add_dna_tss(did,gene_label,cx,cy,w=170,motif=None,log2fc=None,is_na=False,compartment=None,species="unknown",source_ref=None)
 c.add_domain_bar(bid,protein_label,x,y,w,length_aa,domains,sites=None,h=30,source_ref=None)#(s,e,lbl,col);(pos,lbl,col)
 nids,eids=c.add_cycle_nodes(prefix,items,cx,cy,rx,ry,start_deg=-90,clockwise=1,auto_edges=1,edge_polarity="conversion",compartment=None)
 c.place_ring_enzymes(eids,specs,offset=76,compartment=None)# [{id,label,log2fc?,source_ref?}]|(i,dict)
-eid,mid=c.add_edge(src,dst,polarity="activation",directness="direct",label=None,ptm=None,style="auto",port_src="auto",port_dst="auto",via=None,curve=0,weight=None,source_ref=None,eid=None)
+eid,mid=c.add_edge(src,dst,polarity="unspecified",directness="direct",label=None,ptm=None,style="auto",port_src="auto",port_dst="auto",via=None,curve=0,weight=None,source_ref=None,eid=None)
 #activation|inhibition|catalysis|conversion|reversible|binding|recruitment|translocation|cleavage|unspecified
 #direct|indirect|hypothetical; auto|straight|ortho|curve; auto|n|s|e|w
 c.add_catalysis_to_edge(enz_id,edge_id,label=None,polarity="catalysis",style="curve",curve=0,source_ref=None)#pointer only; place enz at real cx,cy

@@ -9,6 +9,7 @@ os.environ.setdefault("MPLBACKEND","Agg")
 sys.dont_write_bytecode=True
 _HERE=Path(__file__).resolve().parent
 if str(_HERE) not in sys.path:sys.path.insert(0,str(_HERE))
+import _science
 def _ensure_mpl_dir():
   try:_hm=os.environ.get("HOME") or str(Path.home())
   except Exception:_hm=""
@@ -48,7 +49,7 @@ _DCP={"fill":"#F8FAFC","stroke":"#CBD5E1","title":"#334155"}
 _DPTM={"fill":"#FEF3C7","stroke":"#D97706","text":"#92400E"}
 _AMAP={"cls":"class","sw":"stroke-width","sd":"stroke-dasharray","fo":"fill-opacity","so":"stroke-opacity",
   "slc":"stroke-linecap","slj":"stroke-linejoin","ms":"marker-start","me":"marker-end","ls":"letter-spacing"}
-_META_K=("entity_id","aliases","pval","confidence","evidence","weight","significance","size_scale")
+_META_K=("condition","support","membrane_id","original_center","anchor_axis","declared_relation","declared_directness","noncausal","review_reason","entity_id","aliases","pval","confidence","evidence","weight","significance","size_scale")
 _hp=math.hypot
 def _q(a,b):return f"{a:.1f} {b:.1f}"
 def _exm(d):return {k:d[k] for k in _META_K if d.get(k) is not None}
@@ -387,7 +388,7 @@ class Canvas:
     cid=f"{base}-{c[1:].lower()}";self._cmk.setdefault(cid,_mk_xml(cid,base,c));return cid
   def _reg(self,nid,sid,lbl,sub,k,sh,cx,cy,w,h,comp,sp,v,na,lof,ptm,cf,ref,**kw):
     sref=ref if ref is not None else self.default_source_ref
-    self._nodes[nid]={"id":nid,"svg_id":sid,"label":lbl,"sublabel":sub,"kind":k,"shape":sh,"cx":float(cx),"cy":float(cy),"w":float(w),"h":float(h),"compartment":comp,"species":sp,"log2fc":v,"is_na":na,"lof":bool(lof),"ptm":ptm,"conflict":bool(cf),"source_ref":sref,"_ac":comp in (None,"","cytosol"),**kw}
+    self._nodes[nid]={"id":nid,"svg_id":sid,"label":lbl,"sublabel":sub,"kind":k,"shape":sh,"cx":float(cx),"cy":float(cy),"w":float(w),"h":float(h),"compartment":comp,"species":sp,"log2fc":v,"is_na":na,"lof":bool(lof),"ptm":ptm,"conflict":bool(cf),"source_ref":sref,"_ac":comp in (None,""),**kw}
   def _rcb(self,cid,k,lbl,x,y,w,h,pr):
     s=str(k or "").strip().lower()
     s="mitochondrion" if s in ("mitochondrion","mito","mitochondria") else s if s and s!="generic" else re.sub(r"\s+","_",_flat(lbl).lower()).strip("_") or str(cid)
@@ -396,9 +397,9 @@ class Canvas:
     c,ir=n.get("compartment"),n.get("kind")=="receptor" or n.get("_rec")
     if not n.get("_ac") and c:return c
     cx,cy=n["cx"],n["cy"]
-    if ir or any(_psd(cx,cy,*m[:4])<=m[4]*0.5+12.0 for m in self._mems):return "membrane"
+    if n.get("anchor_axis") or any(_psd(cx,cy,*m[:4])<=m[4]*0.5+12.0 for m in self._mems):return "membrane"
     if hs:=[b for b in self._cboxes if b[2]<=cx<=b[2]+b[4] and b[3]<=cy<=b[3]+b[5]]:return min(hs,key=lambda b:(-b[6],b[4]*b[5]))[1]
-    return c or ("nucleus" if n.get("shape")=="dna_tss" else "membrane" if ir else "cytosol")
+    return c or "unknown"
   def raw(self,layer:str,xml:str)->None:
     """Append raw SVG to semantic layer (accepts 'layer-badges' or shorthand 'badges')."""
     k=str(layer or "annotations").strip().lower()
@@ -559,7 +560,7 @@ class Canvas:
 
   def add_node(self,nid,label,cx,cy,w=136,h=48,kind="protein",shape=None,sublabel=None,log2fc=None,is_na=False,
                lof=False,ptm=None,ptm_pos="ne",conflict=False,italic=None,auto_size=True,compartment=None,
-               species="human",source_ref=None,fill=None,stroke=None,significance=None,size_scale=None,**_extra):
+               species="unknown",source_ref=None,fill=None,stroke=None,significance=None,size_scale=None,**_extra):
     comp,k=_cm(_extra,compartment),str(kind or "protein").lower()
     sh=str(shape or self.palette["nodes"].get(k,_DND).get("shape","rect")).lower()
     sh=sh if sh in ("rect","pill","ellipse","diamond","hex","complex") else "rect"
@@ -589,8 +590,9 @@ class Canvas:
     self._badges(nid,cx,cy,bw,bh,ptm,ptm_pos,lof,conflict,significance);self._reg(nid,sid,lbl,sublabel,k,sh,cx,cy,bw,bh,comp,species,v,na,lof,ptm,conflict,source_ref,**_exm({**_extra,"significance":significance,"size_scale":size_scale}));self._tr(cy+bh/2+8);return nid
 
   def add_receptor(self,rid,label,cx,cy,w=130,h=46,orientation="h",archetype="dimer",kind="receptor",sublabel=None,
-                   log2fc=None,is_na=False,lof=False,ptm=None,compartment=None,species="human",source_ref=None,**_extra):
+                   log2fc=None,is_na=False,lof=False,ptm=None,compartment=None,species="unknown",source_ref=None,**_extra):
     comp,k,ar,ori=_cm(_extra,compartment,"membrane"),str(kind or "receptor").lower(),str(archetype or "dimer").lower(),("v" if str(orientation or "h").lower().startswith("v") else "h")
+    cx,cy,ori=_science.anchor(self._mm,ar,cx,cy,ori,_extra)
     if k not in self._uk:self._uk.append(k)
     v,na,fl,st,tc,sd=self._es(k,log2fc,is_na,_extra.get("fill"),_extra.get("stroke"))
     if lof and not na:sd="5,3"
@@ -615,7 +617,7 @@ class Canvas:
     ow,oh,cf=(bw if ori=="h" or ar=="peripheral" else bw+2*ov),(ph if ori=="v" or ar=="peripheral" else ph+2*ov),bool(_extra.get("conflict",False))
     self._badges(rid,cx,cy,bw,ph,ptm,_extra.get("ptm_pos","ne"),lof,cf,_extra.get("significance"));self._reg(rid,sid,lbl,sublabel,k,"rect",cx,cy,ow,oh,comp,species,v,na,lof,ptm,cf,source_ref,_rec=True,**_exm(_extra));self._tr(cy+oh/2+8);return rid
 
-  def add_dna_tss(self,did,gene_label,cx,cy,w=170,motif=None,log2fc=None,is_na=False,compartment=None,species="human",source_ref=None,**_extra):
+  def add_dna_tss(self,did,gene_label,cx,cy,w=170,motif=None,log2fc=None,is_na=False,compartment=None,species="unknown",source_ref=None,**_extra):
     comp=_cm(_extra,compartment,"nucleus")
     if "gene" not in self._uk:self._uk.append("gene")
     v,na,fl,st,tc,sd=self._es("gene",log2fc,is_na,_extra.get("fill"),_extra.get("stroke"))
@@ -654,10 +656,10 @@ class Canvas:
     p.append(_ln(x,sy,x+w,sy,"#94A3B8"));st,tv,tks=_nice(tot/5),0.0,[0.0]
     while (tv:=tv+st)<tot*0.92:tks.append(tv)
     for tv in tks+[tot]:tx=x+tv/tot*w;p.append(_ln(tx,sy,tx,sy+4,"#64748B")+tx_(tx,sy+fd+4.5,str(int(round(tv))),fd,fill="#64748B",anc="middle"))
-    self._L["layer-nodes"].append("".join(p)+"</g>");self._reg(bid,sid,protein_label,f"{int(round(tot))} aa","protein","rect",x+w/2,by+bh/2,w,bh,None,"human",None,0,0,None,0,source_ref,**_exm(_extra));self._tr(sy+fd+12);return bid
+    self._L["layer-nodes"].append("".join(p)+"</g>");self._reg(bid,sid,protein_label,f"{int(round(tot))} aa","protein","rect",x+w/2,by+bh/2,w,bh,None,"unknown",None,0,0,None,0,source_ref,**_exm(_extra));self._tr(sy+fd+12);return bid
 
   def _an(self,sp,nid,cx,cy,w0,h0,k0,comp):
-    g=sp.get;return self.add_node(nid,str(g("label",nid)),cx,cy,float(g("w",w0)),float(g("h",h0)),str(g("kind",k0)),g("shape"),g("sublabel"),g("log2fc"),bool(g("is_na",0)),bool(g("lof",0)),g("ptm"),str(g("ptm_pos","ne")),bool(g("conflict",0)),g("italic"),bool(g("auto_size",1)),g("compartment") if g("compartment") is not None else comp,str(g("species","human")),g("source_ref"),g("fill"),g("stroke"),**_exm(sp))
+    g=sp.get;return self.add_node(nid,str(g("label",nid)),cx,cy,float(g("w",w0)),float(g("h",h0)),str(g("kind",k0)),g("shape"),g("sublabel"),g("log2fc"),bool(g("is_na",0)),bool(g("lof",0)),g("ptm"),str(g("ptm_pos","ne")),bool(g("conflict",0)),g("italic"),bool(g("auto_size",1)),g("compartment") if g("compartment") is not None else comp,str(g("species","unknown")),g("source_ref"),g("fill"),g("stroke"),**_exm(sp))
 
   def add_cycle_nodes(self,prefix,items,cx,cy,rx,ry,start_deg=-90.0,clockwise=True,auto_edges=True,edge_polarity="conversion",compartment=None,**_extra):
     comp,n,ni,ei=_cm(_extra,compartment),len(items),[],[]
@@ -740,11 +742,12 @@ class Canvas:
         if abs(td)<=tmax and (sc:=self._ovl(mx+tx*td,my+ty*td,rw,rh)+30.0+abs(td)*0.06)<best[0]:best=(sc,mx+tx*td,my+ty*td,osg)
     return best[1],best[2],best[3]
 
-  def add_edge(self,src,dst,polarity="activation",directness="direct",label=None,ptm=None,style="auto",
+  def add_edge(self,src,dst,polarity="unspecified",directness="direct",label=None,ptm=None,style="auto",
                port_src="auto",port_dst="auto",via=None,curve=0.0,stroke_w=2.2,color=None,source_ref=None,eid=None,
                weight=None,confidence=None,**_extra):
-    pr,dk=str(polarity or "activation").strip().lower(),str(directness or "direct").strip().lower()
-    pol=_PALIAS.get(pr,pr);pol=pol if pol in self.palette["edges"] else "activation";dk=dk if dk in self.palette["directness"] else "direct"
+    pr,dk=str(polarity or "unspecified").strip().lower(),str(directness or "direct").strip().lower()
+    _extra["_with_ptm"]=bool(ptm)
+    pol,dk,label=_science.relation(pr,dk,label,_extra,self.palette,_PALIAS)
     self._eseq+=1;edge_id=str(eid or f"e{self._eseq}");sid,ec,dc=_sid(edge_id,"edge"),self.palette["edges"][pol],self.palette["directness"][dk]
     col=_safe_hex(color,ec["color"]) if color else ec["color"];ms,me=self._mkc(ec.get("marker_start"),col,ec["color"]),self._mkc(ec.get("marker_end"),col,ec["color"])
     wv,wna=_cq(weight if weight is not None else confidence);sw,wrec=float(stroke_w),None
@@ -802,7 +805,12 @@ class Canvas:
   def add_catalysis_to_edge(self,enzyme_id,target_edge_id,label=None,polarity="catalysis",style="curve",curve=0.0,source_ref=None,**_extra):
     if target_edge_id not in self._edges:raise KeyError(f"Unknown target_edge_id {target_edge_id!r}")
     ted,(nz,ex,ey)=self._edges[target_edge_id],self._ep(enzyme_id);mx,my,tx,ty=ted["mx"],ted["my"],ted["tx"],ted["ty"]
-    pr=str(polarity or "catalysis").lower();pol=_PALIAS.get(pr,pr);pol=pol if pol in self.palette["edges"] else "catalysis"
+    pr=str(polarity or "catalysis").strip().lower()
+    dk=str(_extra.get("directness","direct")).strip().lower()
+    pol,dk,label=_science.relation(pr,dk,label,_extra,self.palette,_PALIAS)
+    if pol not in ("inhibition","activation","catalysis","unspecified"):
+      pol="unspecified";_extra["review_reason"]="check reaction modifier type"
+    if dk=="hypothetical" and not label:label="?"
     ec=self.palette["edges"][pol];col=_safe_hex(_extra.get("color"),ec["color"]) if _extra.get("color") else ec["color"];me=self._mkc(ec.get("marker_end"),col,ec["color"])
     self._eseq+=1;eid=str(_extra.get("eid") or f"e{self._eseq}");sid,cv,pb=_sid(eid,"cat"),float(curve or 0),(0 if pol=="catalysis" else 6)
     if abs(cv)<=1e-6:cv=self._auto_curve(nz,ex,ey,None,mx,my,"auto","auto",{enzyme_id} if isinstance(enzyme_id,str) else set())
@@ -815,11 +823,11 @@ class Canvas:
       p0=_bpt(nz,mx,my) if nz else (ex,ey);u1x,u1y,elen=_nv(mx-p0[0],my-p0[1]);p1=(mx-u1x*pb,my-u1y*pb)
       ds,lx,ly,epts=f"M {_q(*p0)} L {_q(*p1)}",p0[0]+(p1[0]-p0[0])*0.45,p0[1]+(p1[1]-p0[1])*0.45,[p0,p1];ted["cat"].append(1 if (ex-mx)*(-ty)+(ey-my)*tx>=0 else -1)
     ef=round(max(10.5*self._sf,self._fmin),1)
-    self._L["layer-edges"].append(f'<g id="{sid}" data-polarity="{pol}" data-target-edge="{_esc(target_edge_id)}">{_ci(mx,my,5.4,"#FFFFFF",fo=0.9)}{_pa(ds,st=col,sw=1.95,id=f"{sid}-path",me=f"url(#{me})" if me else None)}</g>')
+    self._L["layer-edges"].append(f'<g id="{sid}" data-polarity="{pol}" data-directness="{dk}" data-target-edge="{_esc(target_edge_id)}">{_ci(mx,my,5.4,"#FFFFFF",fo=0.9)}{_pa(ds,st=col,sw=1.95,sd=self.palette["directness"][dk].get("dasharray"),id=f"{sid}-path",me=f"url(#{me})" if me else None)}</g>')
     self._rec_e({eid,target_edge_id}|{x for x in (enzyme_id,ted["src"],ted["dst"]) if isinstance(x,str)},epts,ds,1.95)
     if label and str(label).strip():ctx,cty,_=_nv(p1[0]-p0[0],p1[1]-p0[1]);clx,cly,_=self._place_lbl(lx,ly,ctx,cty,elen,*self._hlm(str(label),ef)[2:]);self._L["layer-annotations"].append(self._hl(clx,cly,str(label),ef,col))
-    if (pol,"direct") not in self._ue:self._ue.append((pol,"direct"))
-    self._edges[eid]={"id":eid,"svg_id":sid,"src":enzyme_id,"dst":target_edge_id,"polarity":pol,"directness":"direct","label":label,"ptm":None,"mx":lx,"my":ly,"tx":u1x,"ty":u1y,"len":elen,"curve":cv,"cat":[],"source_ref":(source_ref if source_ref is not None else self.default_source_ref),**_exm(_extra)};return eid
+    if (pol,dk) not in self._ue:self._ue.append((pol,dk))
+    self._edges[eid]={"id":eid,"svg_id":sid,"src":enzyme_id,"dst":target_edge_id,"polarity":pol,"directness":dk,"label":label,"ptm":None,"mx":lx,"my":ly,"tx":u1x,"ty":u1y,"len":elen,"curve":cv,"cat":[],"source_ref":(source_ref if source_ref is not None else self.default_source_ref),**_exm(_extra)};return eid
 
   def add_cofactor_arc(self,target_edge_id,substrate,product,side="auto",radius=26.0,font_size=None,**_extra):
     if target_edge_id not in self._edges:raise KeyError(f"Unknown target_edge_id {target_edge_id!r}")
@@ -979,6 +987,9 @@ class Canvas:
       w0,w1=self._ew_rng;wl=("线宽: 低 — 高" if zh else "Width: low — high")+(f" ({w0:g}–{w1:g})" if w1>w0 else "")
       tk.append((44+_mpx(wl,fs),lambda o,c,_l=wl:_ln(o+1,c,o+14,c,"#475569",1.5)+_ln(o+18,c,o+32,c,"#1E293B",4.0)+lt(o+38,c,_l)))
     if self._has_conflict:cl="数据冲突 / 注释" if zh else "Data conflict / note";cr=round(max(6.8,fs*0.65),1);tk.append((cr*2+22+_mpx(cl,fs),lambda o,c,_l=cl,_r=cr:_ci(o+_r,c,_r,"#FEF3C7","#D97706",1.2)+tx(o+_r,c+fs*0.34,"\u2020",fs,"700","#92400E","middle")+lt(o+_r*2+6,c,_l)))
+    if any(_science.question(e) for e in self._edges.values()):
+      hint="？ 表示推测或未确定" if zh else "? = tentative or unresolved"
+      tk.append((16+_mpx(hint,fs),lambda o,c,_h=hint:lt(o,c,_h)))
     for ex in (extra_items or ()):
       el,ef,es=(str(ex.get("label","")),_safe_hex(ex.get("fill"),"#E2E8F0"),_safe_hex(ex.get("stroke"),"#475569")) if isinstance(ex,dict) else (str(ex[0]),_safe_hex(ex[1],"#E2E8F0"),"#475569") if isinstance(ex,(tuple,list)) and len(ex)>=2 else (str(ex),"#E2E8F0","#475569")
       if el:tk.append((36+_mpx(el,fs),lambda o,c,_f=ef,_s=es,_l=el:_rc(o,c-5.5,14,11,2.5,_f,_s,1.1)+tx(o+19,c+fs*0.35,_rich(_l,fs),fs,fill="#1E293B")))
@@ -1026,7 +1037,7 @@ class Canvas:
   def to_manifest(self)->dict:
     nk=("id","label","sublabel","kind","shape","cx","cy","w","h","compartment","species","log2fc","is_na","lof","ptm","conflict","source_ref");dr=self.default_source_ref
     nl=[{**{k:n[k] for k in nk},"compartment":self._infer_comp(n),"source_ref":(n["source_ref"] if n["source_ref"] is not None else dr),**_exm(n)} for n in self._nodes.values()]
-    el=[{**{k:e[k] for k in ("id","src","dst","polarity","directness","label","ptm")},"midpoint":[round(e["mx"],1),round(e["my"],1)],"source_ref":(e["source_ref"] if e["source_ref"] is not None else dr),**_exm(e)} for e in self._edges.values()]
+    el=[{**{k:e[k] for k in ("id","svg_id","src","dst","polarity","directness","label","ptm")},"midpoint":[round(e["mx"],1),round(e["my"],1)],"source_ref":(e["source_ref"] if e["source_ref"] is not None else dr),**_exm(e)} for e in self._edges.values()]
     lg,ep,dp="zh" if str(self.lang).lower().startswith("zh") else "en",self.palette["edges"],self.palette["directness"]
     lgi=([{"group":"edge","polarity":p,"directness":d,"label":ep[p][lg]+(f" ({dp[d][lg]})" if dp[d][lg] else "")} for p,d in self._ue]
          +[{"group":"node","kind":k,"label":self.palette["nodes"].get(k,_DND)[lg]} for k in self._uk]
@@ -1037,6 +1048,8 @@ class Canvas:
          +([{"group":"conflict","label":"Data conflict / note"}] if self._has_conflict else []))
     srf=[];[srf.append(s) for s in [*(str(x.get("source_ref") or "").strip() for x in nl+el)] if s and s not in srf]
     ef={"three_axis":True,"quant_rdbu_r":self._has_log2fc_context,"na_hatch":self._has_na,"lof_cross":self._has_lof,"conflict_disclosed":self._has_conflict,"edge_weight":self._ew_used,"significance":self._has_sig,"italic_gene_rule":True}
+    if any(_science.question(e) for e in self._edges.values()):
+      lgi.append({"group":"support","label":"？ 表示推测或未确定" if lg=="zh" else "? = tentative or unresolved"})
     return {"schema_version":"bio-canvas-manifest/v5.0","case_id":self.case_id,"title":self.title,"subtitle":self.subtitle,"lang":self.lang,"canvas":{"width":self.width,"height":self.height,"bg":self.bg},"quant":{"label":self.quant_label,"vlim":self.quant_vlim,"used":self._has_log2fc_context,"na_used":self._has_na},"source_refs":srf,"encoding_flags":ef,"legend_items":lgi,"panels":self._pn,"compartments":self._cp,"organelles":self._og,"membranes":self._mm,"entities":nl,"nodes":nl,"edges":el,"embedded_charts":self._ch,"decisions":list(self.decisions),"counts":{"nodes":len(nl),"entities":len(nl),"edges":len(el),"panels":len(self._pn),"compartments":len(self._cp),"organelles":len(self._og),"quant_nodes":sum(n["log2fc"] is not None for n in nl),"na_nodes":sum(n["is_na"] for n in nl),"lof_nodes":sum(n["lof"] for n in nl),"conflict_nodes":sum(n["conflict"] for n in nl)}}
 
   def save(self,svg_path,manifest_path=None):

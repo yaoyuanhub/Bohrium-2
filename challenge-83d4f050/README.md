@@ -1,4 +1,4 @@
-# Bio-Pathway Figure Skill (v5.4.1, local revision AB)
+# Bio-Pathway Figure Skill (v5.4.1, local revision R3-A)
 
 A reusable agent skill for constructing and surgically editing publication-grade biological pathway diagrams, quantitative composites, and editable vector outputs from papers, tables, third-party SVGs, and `.drawio` XML files.
 
@@ -153,3 +153,12 @@ A correction such as Plot *alba* (dry) to Plot *rubra* (dry) keeps surrounding t
 ## Contract-aware delivery
 
 The exporter projects actual files to path strings, object descriptors or artifacts arrays according to case.json. For example a string-valued export_artifact.png becomes the generated PNG path. An artifacts list without item descriptors defaults to figure paths. Schema support covers common property types, required keys and arrays, not full JSON Schema. Review complex formats yourself. Unknown required values stay unresolved, with a partial status. In a conflict with a closed schema, retain mandatory case_id and status and report it. Source, previews and edit log are hashed before fast sealing. The cache stays in work. Use the same input, manifest and contract for the seal. Python standard library only for this addition. Always check actual effective resolution against physical output size, independently of PNG tags.
+
+
+## R3-A usage
+
+Use only reported species and locations. Give each entity/edge a source_ref="file.txt#L3" (1-based physical lines, ranges #L3-L5) or "paper.pdf#p2" (file page). Keep a figure/table/row key in evidence= and context in condition=. File-only refs and free text need manual checking. Separate conditions visibly. A locator cannot validate interpretation.
+- State polarity explicitly. Use "association" for nondirectional evidence. For a proposed inhibitory link use polarity="inhibition", support="hypothesis". Keep directness="indirect" if the route is indirect, with ? for tentative evidence. Never promote correlation, transport, conflicting signs or loss-of-function to activation. Show conflicts in a callout, support="conflict", and report partial. For measured associations leave support unset or use "observed". Use support="unknown" for unresolved direction.
+- Define the membrane first, then add_receptor(...,membrane_id="pm") only for a matching transmembrane receptor. Horizontal/vertical membranes align its center and orientation within their span. Place peripheral and antibody glyphs manually. Check neighbors after alignment. Resolve SOURCE_LOCATOR, GLYPH_MISMATCH or REVIEW_EVIDENCE against the primary evidence in the same repair pass.
+
+The export stores these reviews in edit_record.json. Blocking issues request repair and leave the checkpoint partial until addressed. Page locator verification uses PyMuPDF when available. A repair that changes the drawing does not inherit visual confirmation of an earlier preview.
