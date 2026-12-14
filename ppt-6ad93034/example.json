@@ -1,0 +1,114 @@
+{
+  "required_slides": 3,
+  "audience": "Synthetic methods seminar",
+  "duration_seconds": 180,
+  "slides": [
+    {
+      "role": "cover",
+      "title": "How do the two specimens compare after drying?",
+      "body": [
+        "Both specimens underwent the same drying and weighing procedure."
+      ],
+      "notes": "Introduce the synthetic comparison and explain that both specimens used the same procedure.",
+      "seconds": 40,
+      "evidence": [
+        "Synthetic demonstration, line 2"
+      ],
+      "citations": [
+        {
+          "id": "setup",
+          "source": "S1",
+          "line": 2,
+          "quote": "Both specimens underwent the same drying and weighing procedure."
+        }
+      ]
+    },
+    {
+      "role": "result",
+      "title": "The treated specimen had greater dry mass",
+      "body": [
+        "Read both measurements in milligrams."
+      ],
+      "notes": "Read the groups and units aloud. These are individual measurements.",
+      "seconds": 85,
+      "evidence": [
+        "Synthetic demonstration, lines 3 and 4"
+      ],
+      "citations": [
+        {
+          "id": "control",
+          "source": "S1",
+          "line": 3,
+          "quote": "Control dry mass was 12 mg."
+        },
+        {
+          "id": "treated",
+          "source": "S1",
+          "line": 4,
+          "quote": "Treated dry mass was 18 mg."
+        }
+      ],
+      "visuals": [
+        {
+          "type": "bar",
+          "categories": [
+            "Control",
+            "Treated"
+          ],
+          "series": [
+            {
+              "name": "Dry mass (mg)",
+              "values": [
+                12,
+                18
+              ]
+            }
+          ],
+          "caption": "Dry mass after the common procedure"
+        }
+      ],
+      "bindings": [
+        {
+          "kind": "chart",
+          "object": 1,
+          "series": "Dry mass (mg)",
+          "metric": "dry mass",
+          "category": "Control",
+          "value": "12",
+          "unit": "mg",
+          "citation": "control"
+        },
+        {
+          "kind": "chart",
+          "object": 1,
+          "series": "Dry mass (mg)",
+          "metric": "dry mass",
+          "category": "Treated",
+          "value": "18",
+          "unit": "mg",
+          "citation": "treated"
+        }
+      ]
+    },
+    {
+      "role": "closing",
+      "title": "Replicate variability remains unknown",
+      "body": [
+        "Each condition contributed one specimen."
+      ],
+      "notes": "Separate the observed mass difference from a population-level conclusion.",
+      "seconds": 55,
+      "evidence": [
+        "Synthetic demonstration, line 5"
+      ],
+      "citations": [
+        {
+          "id": "limit",
+          "source": "S1",
+          "line": 5,
+          "quote": "Each condition contributed one specimen. Replicate variability was not measured."
+        }
+      ]
+    }
+  ]
+}
