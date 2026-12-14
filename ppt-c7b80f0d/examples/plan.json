@@ -1,0 +1,149 @@
+{
+  "case_id": "demo-loop",
+  "outline": {
+    "research_question": "Can a damper reduce outlet pressure ripple?",
+    "background_gap": "Outlet ripple could differ between the two configurations.",
+    "methods": "Same pump speed and outlet sensor across 18 runs.",
+    "conclusions": "The median was lower with the damper at the tested speed.",
+    "limitations": "One speed, no reported confidence intervals or field measurements."
+  },
+  "evidence": {
+    "E1": {
+      "page": 1,
+      "quote": "We tested whether a damper reduced outlet pressure ripple."
+    },
+    "E2": {
+      "page": 1,
+      "quote": "The same pump speed was used for all 18 runs."
+    },
+    "E3": {
+      "page": 1,
+      "quote": "Figure 2. Median ripple at the outlet.",
+      "figure": "Figure 2"
+    },
+    "E4": {
+      "page": 2,
+      "quote": "Bypass: 8.2 kPa."
+    },
+    "E5": {
+      "page": 2,
+      "quote": "Damper: 5.6 kPa."
+    },
+    "E6": {
+      "page": 2,
+      "quote": "One speed was tested. No confidence intervals were reported."
+    },
+    "E7": {
+      "page": 2,
+      "quote": "Table 1. Median outlet pressure ripple for the two configurations.",
+      "table": "Table 1"
+    },
+    "E8": {
+      "page": 1,
+      "quote": "The bypass and damper shared the same sensor."
+    },
+    "E9": {
+      "page": 2,
+      "quote": "Field performance remains unknown."
+    }
+  },
+  "slides": [
+    {
+      "role": "title",
+      "title": "Does a damper reduce outlet ripple?",
+      "points": [
+        "A controlled comparison in a closed loop"
+      ],
+      "notes": "Start with the choice engineers face. Which configuration had the smaller pressure swings on this rig?",
+      "refs": [
+        "E1"
+      ],
+      "seconds": 20
+    },
+    {
+      "role": "method",
+      "title": "Both configurations used one outlet sensor",
+      "points": [
+        "18 runs at a fixed pump speed",
+        "The bars show the median pressure ripple."
+      ],
+      "figure": {
+        "ref": "E3",
+        "clip": [
+          41,
+          302,
+          525,
+          454
+        ],
+        "caption": "Figure 2. Outlet pressure ripple at one speed"
+      },
+      "notes": "The sensor and speed were held fixed. Read each bar from zero to the printed median, then compare the two configurations.",
+      "refs": [
+        "E2",
+        "E3",
+        "E4",
+        "E5",
+        "E8"
+      ],
+      "seconds": 55
+    },
+    {
+      "role": "result",
+      "title": "The damper had lower median ripple",
+      "points": [
+        "The comparison applies at the tested pump speed."
+      ],
+      "table": {
+        "caption": "Table 1. Both readings use the same outlet sensor",
+        "unit": "kPa",
+        "plot": true,
+        "rows": [
+          [
+            "Configuration",
+            "Median pressure ripple (kPa)"
+          ],
+          [
+            "Bypass",
+            "8.2"
+          ],
+          [
+            "Damper",
+            "5.6"
+          ]
+        ],
+        "row_refs": [
+          [
+            "E4"
+          ],
+          [
+            "E5"
+          ]
+        ]
+      },
+      "refs": [
+        "E4",
+        "E5",
+        "E7",
+        "E8",
+        "E2"
+      ],
+      "notes": "Read across the rows. The bypass measured 8.2 kPa and the damper 5.6 kPa. These are medians, so the difference alone does not tell us how variable the runs were.",
+      "seconds": 60
+    },
+    {
+      "role": "conclusion",
+      "title": "The result applies to one operating point",
+      "labels": ["Uncertainty", "Scope"],
+      "points": [
+        "The report gives no confidence intervals.",
+        "Performance in the field remains unknown."
+      ],
+      "refs": [
+        "E6",
+        "E9"
+      ],
+      "notes": "A decision about field use would need measurements at other speeds. The study leaves that question open.",
+      "seconds": 35
+    }
+  ]
+}
