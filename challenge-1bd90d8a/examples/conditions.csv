@@ -1,0 +1,7 @@
+condition,group,response_nm,sem_nm
+Early,Control,4.10,0.32
+Middle,Control,6.25,0.54
+Late,Control,8.60,0.70
+Early,Treatment,4.95,0.41
+Middle,Treatment,8.35,0.62
+Late,Treatment,11.20,0.85

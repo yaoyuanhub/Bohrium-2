@@ -1,0 +1,89 @@
+{
+  "case_id": "DEMO-MEASUREMENT-PAIR",
+  "schema_version": "1.0",
+  "sources": [
+    {
+      "kind": "synthetic_table",
+      "note": "Invented data for the interface example only.",
+      "path": "synthetic://demonstration/measurement-pair",
+      "source_id": "S_DEMO"
+    }
+  ],
+  "tables": [
+    {
+      "columns": [
+        {
+          "label": "Stage",
+          "name": "stage",
+          "source_column": "A",
+          "unit": "unitless"
+        },
+        {
+          "label": "Signal",
+          "name": "signal",
+          "source_column": "B",
+          "unit": "nM"
+        },
+        {
+          "label": "Reported SEM",
+          "name": "sem",
+          "source_column": "C",
+          "unit": "nM"
+        }
+      ],
+      "locator": "Invented table, records 1 and 2",
+      "rows": [
+        {
+          "cells": {
+            "sem": {
+              "raw": "0.10",
+              "status": "present",
+              "unit": "nM",
+              "value": 0.1
+            },
+            "signal": {
+              "raw": "1.25",
+              "status": "present",
+              "unit": "nM",
+              "value": 1.25
+            },
+            "stage": {
+              "raw": "Before",
+              "status": "present",
+              "unit": "unitless",
+              "value": "Before"
+            }
+          },
+          "row_id": "R1",
+          "source_row": "1"
+        },
+        {
+          "cells": {
+            "sem": {
+              "raw": "0.35",
+              "status": "present",
+              "unit": "nM",
+              "value": 0.35
+            },
+            "signal": {
+              "raw": "2.75",
+              "status": "present",
+              "unit": "nM",
+              "value": 2.75
+            },
+            "stage": {
+              "raw": "After",
+              "status": "present",
+              "unit": "unitless",
+              "value": "After"
+            }
+          },
+          "row_id": "R2",
+          "source_row": "2"
+        }
+      ],
+      "source_id": "S_DEMO",
+      "table_id": "T_DEMO"
+    }
+  ]
+}

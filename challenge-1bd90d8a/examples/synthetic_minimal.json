@@ -1,0 +1,368 @@
+{
+  "case_id": "DEMO-MEASUREMENT-PAIR",
+  "cell_to_marks": {
+    "T_DEMO|R1|sem": [
+      "M1_error"
+    ],
+    "T_DEMO|R1|signal": [
+      "M1_y"
+    ],
+    "T_DEMO|R1|stage": [
+      "M1_x"
+    ],
+    "T_DEMO|R2|sem": [
+      "M2_error"
+    ],
+    "T_DEMO|R2|signal": [
+      "M2_y"
+    ],
+    "T_DEMO|R2|stage": [
+      "M2_x"
+    ]
+  },
+  "legend_entries": [
+    {
+      "label": "Measured signal",
+      "legend_id": "LEG",
+      "series_id": "SER",
+      "source_locators": [
+        {
+          "locator": "Invented interface example, sheet 1",
+          "source_id": "S_DEMO"
+        }
+      ],
+      "style": {
+        "color": "#2166AC",
+        "line_dash": "solid",
+        "symbol": "circle"
+      },
+      "svg_id": "legend-SER"
+    }
+  ],
+  "mappings": [
+    {
+      "channel": "x",
+      "field": "stage",
+      "mapping_id": "M1_x",
+      "mark_id": "M1",
+      "raw": "Before",
+      "row_id": "R1",
+      "scale_id": "X",
+      "series_id": "SER",
+      "source_locators": [
+        {
+          "locator": "Invented record 1, column A",
+          "source_id": "S_DEMO"
+        }
+      ],
+      "table_id": "T_DEMO",
+      "unit": "unitless",
+      "value": "Before"
+    },
+    {
+      "channel": "y",
+      "expected_coordinate": 259.6875,
+      "field": "signal",
+      "mapping_id": "M1_y",
+      "mark_id": "M1",
+      "raw": "1.25",
+      "row_id": "R1",
+      "scale_id": "Y",
+      "series_id": "SER",
+      "source_locators": [
+        {
+          "locator": "Invented record 1, column B",
+          "source_id": "S_DEMO"
+        }
+      ],
+      "table_id": "T_DEMO",
+      "unit": "nM",
+      "value": 1.25
+    },
+    {
+      "channel": "error",
+      "expected_length": 7.625,
+      "field": "sem",
+      "mapping_id": "M1_error",
+      "mark_id": "M1",
+      "raw": "0.10",
+      "row_id": "R1",
+      "scale_id": "Y",
+      "series_id": "SER",
+      "source_locators": [
+        {
+          "locator": "Invented record 1, column C",
+          "source_id": "S_DEMO"
+        }
+      ],
+      "table_id": "T_DEMO",
+      "unit": "nM",
+      "value": 0.1
+    },
+    {
+      "channel": "x",
+      "field": "stage",
+      "mapping_id": "M2_x",
+      "mark_id": "M2",
+      "raw": "After",
+      "row_id": "R2",
+      "scale_id": "X",
+      "series_id": "SER",
+      "source_locators": [
+        {
+          "locator": "Invented record 2, column A",
+          "source_id": "S_DEMO"
+        }
+      ],
+      "table_id": "T_DEMO",
+      "unit": "unitless",
+      "value": "After"
+    },
+    {
+      "channel": "y",
+      "expected_coordinate": 145.3125,
+      "field": "signal",
+      "mapping_id": "M2_y",
+      "mark_id": "M2",
+      "raw": "2.75",
+      "row_id": "R2",
+      "scale_id": "Y",
+      "series_id": "SER",
+      "source_locators": [
+        {
+          "locator": "Invented record 2, column B",
+          "source_id": "S_DEMO"
+        }
+      ],
+      "table_id": "T_DEMO",
+      "unit": "nM",
+      "value": 2.75
+    },
+    {
+      "channel": "error",
+      "expected_length": 26.6875,
+      "field": "sem",
+      "mapping_id": "M2_error",
+      "mark_id": "M2",
+      "raw": "0.35",
+      "row_id": "R2",
+      "scale_id": "Y",
+      "series_id": "SER",
+      "source_locators": [
+        {
+          "locator": "Invented record 2, column C",
+          "source_id": "S_DEMO"
+        }
+      ],
+      "table_id": "T_DEMO",
+      "unit": "nM",
+      "value": 0.35
+    }
+  ],
+  "mark_to_cells": {
+    "M1": [
+      "M1_error",
+      "M1_x",
+      "M1_y"
+    ],
+    "M2": [
+      "M2_error",
+      "M2_x",
+      "M2_y"
+    ]
+  },
+  "marks": [
+    {
+      "mark_id": "M1",
+      "mark_type": "bar",
+      "row_id": "R1",
+      "series_id": "SER",
+      "source_locators": [
+        {
+          "locator": "Invented record 1",
+          "source_id": "S_DEMO"
+        }
+      ],
+      "svg_id": "mark-M1"
+    },
+    {
+      "mark_id": "M2",
+      "mark_type": "bar",
+      "row_id": "R2",
+      "series_id": "SER",
+      "source_locators": [
+        {
+          "locator": "Invented record 2",
+          "source_id": "S_DEMO"
+        }
+      ],
+      "svg_id": "mark-M2"
+    }
+  ],
+  "scales": [
+    {
+      "axis": "x",
+      "domain": [
+        "Before",
+        "After"
+      ],
+      "label": "Measurement stage",
+      "label_svg_id": "axis-x",
+      "range": [
+        84,
+        565
+      ],
+      "scale_id": "X",
+      "source_locators": [
+        {
+          "locator": "Invented interface example, sheet 1",
+          "source_id": "S_DEMO"
+        }
+      ],
+      "tick_svg_ids": {
+        "After": "tick-After",
+        "Before": "tick-Before"
+      },
+      "type": "band",
+      "unit": "unitless"
+    },
+    {
+      "axis": "y",
+      "domain": [
+        0,
+        4
+      ],
+      "label": "Signal (nM)",
+      "label_svg_id": "axis-y",
+      "range": [
+        355,
+        50
+      ],
+      "scale_id": "Y",
+      "source_locators": [
+        {
+          "locator": "Invented interface example, sheet 1",
+          "source_id": "S_DEMO"
+        }
+      ],
+      "type": "linear",
+      "unit": "nM"
+    }
+  ],
+  "schema_version": "1.0",
+  "series": [
+    {
+      "error": {
+        "field": "sem",
+        "kind": "SEM",
+        "representation": "symmetric"
+      },
+      "label": "Measured signal",
+      "row_ids": [
+        "R1",
+        "R2"
+      ],
+      "series_id": "SER",
+      "source_locators": [
+        {
+          "locator": "Invented interface example, sheet 1",
+          "source_id": "S_DEMO"
+        }
+      ],
+      "style": {
+        "color": "#2166AC",
+        "line_dash": "solid",
+        "symbol": "circle"
+      },
+      "table_id": "T_DEMO",
+      "x_field": "stage",
+      "y_field": "signal"
+    }
+  ],
+  "sources": [
+    {
+      "kind": "synthetic_table",
+      "note": "Invented data for the interface example only.",
+      "path": "synthetic://demonstration/measurement-pair",
+      "source_id": "S_DEMO"
+    }
+  ],
+  "tables": [
+    {
+      "columns": [
+        {
+          "label": "Stage",
+          "name": "stage",
+          "source_column": "A",
+          "unit": "unitless"
+        },
+        {
+          "label": "Signal",
+          "name": "signal",
+          "source_column": "B",
+          "unit": "nM"
+        },
+        {
+          "label": "Reported SEM",
+          "name": "sem",
+          "source_column": "C",
+          "unit": "nM"
+        }
+      ],
+      "locator": "Invented table, records 1 and 2",
+      "rows": [
+        {
+          "cells": {
+            "sem": {
+              "raw": "0.10",
+              "status": "present",
+              "unit": "nM",
+              "value": 0.1
+            },
+            "signal": {
+              "raw": "1.25",
+              "status": "present",
+              "unit": "nM",
+              "value": 1.25
+            },
+            "stage": {
+              "raw": "Before",
+              "status": "present",
+              "unit": "unitless",
+              "value": "Before"
+            }
+          },
+          "row_id": "R1",
+          "source_row": "1"
+        },
+        {
+          "cells": {
+            "sem": {
+              "raw": "0.35",
+              "status": "present",
+              "unit": "nM",
+              "value": 0.35
+            },
+            "signal": {
+              "raw": "2.75",
+              "status": "present",
+              "unit": "nM",
+              "value": 2.75
+            },
+            "stage": {
+              "raw": "After",
+              "status": "present",
+              "unit": "unitless",
+              "value": "After"
+            }
+          },
+          "row_id": "R2",
+          "source_row": "2"
+        }
+      ],
+      "source_id": "S_DEMO",
+      "table_id": "T_DEMO"
+    }
+  ],
+  "uncertainties": []
+}
