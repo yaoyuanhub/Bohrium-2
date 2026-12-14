@@ -1,47 +1,116 @@
 ---
 name: paper-to-academic-ppt
-description: 从真实论文、补充材料、演讲工单和 PowerPoint 模板生成或修订可编辑的学术报告，逐页核对主张、图表、讲稿与证据，实际导出 PDF。适用于带受众、时长、页数及原稿保护要求的论文转学术 PPT。
+description: >
+  从实际科研论文出发，在指定模板上制作可以逐页查证、原生可编辑的学术 PPTX，并生成 deck.pdf、
+  slides.md 演讲大纲和 result.json 证据映射。运行环境探针，测量模板，提取高清论文图表，编程制稿，
+  用 LibreOffice 导出并交叉检查三类文件。用于 Bohrium 论文转学术 PPT、会议报告、组会精读、
+  开题或毕业答辩，也用于修改已有的起始 deck。
 ---
 
-# 把一篇论文讲给指定的听众
+# 论文转学术 PPT
 
-先决定听众听完应该能回答什么问题，再确定哪些原文证据可以支撑回答。你负责科学判断和演讲设计，脚本处理定位、排版、原生备注与回读。不要让脚本从摘要替你猜结论。
+## 0. 成品必须同时满足四个条件
 
-## 读工单与原件
+把摘要或正文逐段贴到幻灯片上会掩盖研究问题。编造结果、更换单位或混淆基线又会让观众误判发现。检查典型的版面故障，包括字号缩到 12 pt 以下、图文互压、母版页脚被挡。每页还须能查回论文，指出这条证据出现在哪里。用 **Assertion-Evidence（断言与证据）** 组织页面，把论文报告的事实和基于事实的推断分别登记，并用程序交叉核验。
 
-在 Linux 评测环境运行以下命令。本地参数见 [调用与改稿](references/guide.md)。
+1. **讲得通。** 由背景和缺口（Hook & Gap）引出方法（Method），用图表陈述关键证据（Evidence，每图表支撑一个主张），继以讨论和局限（Discussion & Limitations），最后给出结论与展望（Conclusion）。根据听众和报告时间调整技术深度及各部分页数。
+2. **分得清。** 一页只讲一个主张，主标题直接表达结论。每页 2–4 个可讲述的短要点，单条不超过 25 个中文字或 15 个英文词。正文字号至少 14 pt。图文并用时必须分栏，避免把长段落塞进页面。
+3. **找得回。** 页上的结论、数值和图表都要经 `evidence_id`（如 `[E001]`）定位到确切来源。记录 PDF 物理页、印刷页、章节、图号、表号或公式号及精确短引文。`reported` 表示作者明确报告，`inferred` 表示综合证据所得。
+4. **用得上。** 继承真实模板的母版与占位符，生成原生可编辑的 `deck.pptx`，高清图等比缩放、表格保留原生结构。有起始稿时就地修改。将稿件导成 `deck.pdf` 再转图逐页核查，并用标准库脚本核验结构与证据引用达到 100% 闭合。
 
-~~~sh
-S=/skills/weekly-skill/scripts
-cat /input/case.json /input/task.md
-python -B "$S/talk.py" inspect
-~~~
+## 1. 先看实际输入，再解决约束冲突
 
-读取 /app/work/inventory.json、所需的 source-N.json 和真实工单、原稿、附件。任务明确指定的受众、语言、时长、页数、模板、必备页、文件名、保留对象和 output_contract 优先。不要根据文件名或领域标签推断内容。确认材料对应同一论文及版本。找出已有页、模板示例页和须原样保留的页，按物理页区分 PDF 中印刷页码。需要看版面时重新执行 inspect --show 1:2 1:3，按文档序号与物理页输出图片。扫描件、错序双栏、脚注、坐标轴、上下标和公式必须看原页。没有读取到的量不能填零。
+1. 若有 `/input/case.json`，读取 `case_id`、论文和补充材料、模板和起始稿路径，以及 `output_contract`、`max_slides`、`audience`、`duration_minutes` 和 `language`。受众可以是学术同行、跨学科听众或答辩评委，语言可能为中文、英文或双语。
+2. 若有 `/input/task.md`，逐项提取任务动作、格式、指定的重点章节与禁止项。路径和参数都必须在实际输入中核实。
+3. 对真实 `template.pptx` 执行模板测绘。读取 Slide Master、Slide Layouts 和每一布局中的占位符 `idx`、`type`、`name`、`left`、`top`、`width`、`height`。
+4. 若给了 `starter_deck.pptx`，统计已有页数，标出封面、致谢等固定页，并确定原页编辑和新增页的具体位置。
+5. 逐份检查论文 PDF 和补充材料的文本层、物理页数、公式和图表位置及清晰度。
 
-## 先选结论，再决定页序
+优先遵守 `case.json` 的 `output_contract`，然后依次遵守 `task.md` 明确规定、`case.json` 通用参数和本 Skill 的默认规则。冲突时执行约束更严格或更具体的一项。例如任务说要 12 页，但 `max_slides=10`，则收敛到 10 页。把冲突及取舍同时写入 `uncertainty.conflicts` 和 `change_record`。
 
-- 写出一个有条件的回答。找最能改变听众判断的一张图或一组对照，核实对象、基线、指标方向、单位、样本和适用范围。检查图注、讨论、失败样本及补充材料是否收窄结论。综述用文献范围和分歧，理论论文用条件、命题与推导依据，不强塞实验数值。
-- 从这条证据反推听众必须先知道的概念与方法。对方法组会保留识别条件和对照设计，对跨领域听众先说明量纲、比较方式与意义。删掉不改变结论的历史背景；把次要消融和追问准备放入备注。预留结束页的外推边界。标题串起来应能讲出问题、依据、回答和限制。不要机械凑齐章节。
-- 每页一个可证主张。要点表达条件与意义；用原生表格呈现可直接抄核的数值，原图用于空间关系、趋势和方法示意。注明图号、分面、图类和来源，不把示意图当实测。讲稿补上读图顺序、过渡、解释或可能的质疑，不逐行复读。按听众实际语速分配秒数，检查总量。定性结论保留可能、相关等限定词，区分本文、前人和自行推导。
-- 修改起始稿先比较任务与现稿，列出最少需要改变的页和对象。锁定封面、页脚、表格、原始数据和不可改的备注。禁止用空白新稿冒充原位修改。
+## 2. 运行目录与交付目录
 
-选择展示方式时先问听众要完成什么比较。只需比较同一指标的几组读数且零点有意义时，可给原生表格加 plot，读数与图形由同一数据生成。方法对照和结论范围可给 points 加简明 labels。要看空间结构或趋势时保留原图。数表与原图能说明同一件事时优先选信息更充分的一种。
+`/app/work/` 用于环境报告、模板测绘数据、提取的论文文本、高清裁图和页预览 PNG。交付目录默认为 `/app/output/`，具体以 `case.json` 与 `output_contract` 为准。中间文件严禁进入交付目录。
 
-## 制稿与交付
+| 正式文件 | 用途 |
+|---|---|
+| `/app/output/deck.pptx` | 可编辑的演示源稿 |
+| `/app/output/deck.pdf` | 从该源稿实际导出的预览 |
+| `/app/output/result.json` | 元数据、逐页主张及证据对应关系，遵守 `references/output-schema.md` |
+| `/app/output/slides.md` | 依 `templates/slide-outline.md` 编写的可读大纲与演讲备注 |
 
-读 [页计划和例外](references/guide.md)，参考 [合成计划](examples/plan.json) 的字段。把当前案例的唯一计划写入 /app/work/plan.json。不要运行示例代替真实任务。每个核心发现都要有页级引文和对应的可见证据。写明无法确认、未报告和推导。阶段性保存已完成的内容和限制，及早留出导出时间。
+## 3. 八个步骤必须依次执行
 
-~~~sh
-python -B "$S/talk.py" build
-~~~
+每一步使用对应工具或下面规定的方法，保留可核查的中间产物。
 
-build 依次执行 ground.py 的同源短引核对、图表与讲稿核对、真实模板制稿或原位修改、publish.py 的备注核对和真实导出、三项结构检查。默认 /app/output 下有 deck.pptx、deck.pdf、slides.md 和 result.json。不要把退出码 0 当成最终验收。查看 /app/work/checks.json 和 review.json。失败先看 last-error.json，必要时改计划并重建。重新构建失败会保留上一次版本，务必分清。
+### Step 1 检查运行环境与输入
 
-**逐页实际查看本轮预览**。从 review.json 指向的目录打开所有 page-*.png，检查标题裁切、字体替换、图例坐标轴、对比度、正文遮挡和页脚。把各页结论与原文图表作逆向比对，尤其注意同页相邻分面、显著性、数值方向和推断。核查真实对象、合同要求及时间。发现问题先修复再重建。确认文件与科学表述都通过才运行下列命令，用自己的审核结论替换变量。
+运行 `python scripts/inspect_env.py -o /app/work/env_report.json`。核实 `python-pptx`、PyMuPDF（`pymupdf` / `fitz`）、`pdfplumber`、`pypdf`、`Pillow`、LibreOffice（`soffice`）和 `pdftoppm` 的可用情况和版本，以实际探测为据。运行 `python scripts/inspect_template.py <template.pptx> -o /app/work/template_map.json`，按测出的版式名、索引、占位符编号和英寸边界安排对象。
 
-~~~sh
-python -B "$S/talk.py" approve --review "$REVIEW_OBSERVATIONS"
-~~~
+主论文、补充材料、模板、起始稿分别登记为 `P1`、`P1-SUPP`、`T1`、`D1`。查看文本能否提取，检查扫描、加密、缺页以及表格或公式乱码。低清和不可读内容须立即写入 `sources` 和 `uncertainty.uncertain`。提取失败只能说明读取受限。
 
-该命令核对输入、计划、逐页预览和交付文件哈希后才标记 success。它不能替代审稿。未完成的情况记录影响和补救，保留 partial。不能阅读关键输入时明确 failed 或 stuck 及原因，禁止使用先前案例结果。定制合同、模板迁移、缺依赖与恢复方法见 [调用与改稿](references/guide.md)。
+### Step 2 按听众与时长重构论文主线
+
+- `research_question` 写清论文回答的科学或工程问题。
+- `background_gap` 说明现有方法遇到什么困难，标明哪些是作者指出、哪些由材料归纳。
+- `methods` 涵盖机制、架构流程、实验设置、数据集、超参数和对照基线。
+- `key_evidence` 提取支撑主结论的定量与定性证据，同时登记 `Fig. X`、`Table Y`、`Eq. Z`、原始数字、单位和比较对象。
+- `conclusions` 和 `limitations` 区分作者明确结论、作者声明的局限及执行者识别的适用边界，保留论文原有结论强度。
+
+≤5 分钟的短报告约 5–7 页。标题、问题与动机、核心方法各 1 页，关键主实验对比 2–3 页，结论与局限 1 页，删减辅助消融和背景铺垫。10–15 分钟安排约 10–14 页，增加 1–2 页方法拆解，讲清主实验、关键消融或机制分析、限制与未来工作。面向评审或答辩时，应保留基线是否公平、统计显著性（p-value、95% CI、std）、失效案例和适用边界。
+
+### Step 3 确定每页唯一主张
+
+每页指定唯一 `claim`，内容页的 `title` 必须写成断言句。标题示例为“32k 长文本中，分层块路由将峰值显存降低 46.2%（Table 1）”。禁止仅以“实验结果”之类的栏目作标题。
+
+`key_points` 限 2–4 条，按中文 12–28 字、英文 8–16 词写成短语，保留指标、数值、单位和基线。关键 Fig. 或 Table 页优先选可容纳两区的版式，正文居左图居右或图上文下，不能互相遮挡。若超出 `max_slides`，依贡献合并次要消融和辅助分析，或置于对应主实验页的 `speaker_notes` 备答，必须满足上限。
+
+### Step 4 建立两类证据并取真实图表
+
+在 `evidence` 数组中为每个论据分配唯一的 `evidence_id`，从 `E001`、`E002` 等编号开始。填写 `source_id`、`claim`、`kind`、`anchor` 与 `interpretation`。在锚点中填写 `page`、`section`、相关的 `figure` / `table` / `equation`，并在 `quote` 保存准确的短引文。对于 `kind == "inferred"` 的跨图或跨段结论，必须在 `depends_on` 列出相关 `reported` 证据 ID，在 `reasoning` 解释归纳过程。
+
+根据 `fitz`、`pdfplumber`、`Pillow` 的可用性，从 PDF 对关键 Fig. 裁切或渲染 200–300 DPI 的 PNG，存入 `/app/work/figures/`，记下原始像素宽度和高度。方法架构图只用于解释机制，性能结论引用实测实验图表；逐项核对 Baseline 与本文结果的归属。
+
+### Step 5 为演讲者写三段互补备注
+
+每页的 `speaker_notes` 使用口语化的学术表达，按 `templates/slide-outline.md` 包含三个部分。
+
+1. **【衔接与开场】** 交代上一页留下的问题，过渡到本页结论。
+2. **【深度解读】** 讲清图表或公式背后的机理和因果，禁止照读页面 `key_points`。
+3. **【Q&A 预判】** 预备评委或听众可能追问的条件、样本量和局限，用 `[E00X]` 指向凭据。
+
+### Step 6 在真实模板中编程生成 deck.pptx
+
+从 `template_map.json` 选实际 `layout_index` 和 `placeholder.idx`，填写标题、正文、图片和页脚，把讲稿写入 `slide.notes_slide.notes_text_frame`。保护母版背景、单位 Logo、页码占位符和主题色。仅当模板缺合适双栏时，才用通用内容布局自行划出正文框与图片区，左右边距至少 0.6 in、上下至少 0.55 in，详见 `references/pptx-layout-rules.md`。
+
+对文本框显式设置 `text_frame.word_wrap = True`。一级正文以 15–18 pt 为宜，硬下限 14 pt。用 `scale = min(box_w / img_w, box_h / img_h)` 统一缩放宽高，图片居中。超过 6 行 × 5 列的大表应提取核心对比行，用原生 `python-pptx` 表格表达，并指出原文完整 Table X 的位置。若给了 `starter_deck.pptx`，直接加载起始稿对象，在指定页的现有占位符上修改，保留原版式。
+
+### Step 7 真导出，再逐页看渲染
+
+确认有 `soffice` 时，运行 `soffice --headless --convert-to pdf /app/output/deck.pptx --outdir /app/work/`，核实生成成功后将文件移到 `/app/output/deck.pdf`。若有 `pdftoppm` 或 `fitz`，逐页转为 150 DPI 的 PNG，置于 `/app/work/preview/`。
+
+查看所有页面，检查出框文字、母版页脚或 Logo 被遮盖、图片丢失或畸变、图压字，以及字体缺失造成的异常换行或乱码。字体替换写入 `change_record`。发现重叠或出框，要精简文案或调整框体坐标，再制稿、导出并复核。
+
+### Step 8 校验三端，终审交付
+
+在结果 JSON、Markdown 讲稿和演示源稿上依次执行以下命令，全部必须返回 0。
+
+```bash
+python scripts/validate_result.py /app/output/result.json --case /input/case.json
+python scripts/validate_notes.py --notes /app/output/slides.md --result /app/output/result.json
+python scripts/validate_pptx.py /app/output/deck.pptx --result /app/output/result.json --case /input/case.json
+```
+
+校验通过后，再按 `references/quality-checklist.md` 和 `references/scoring-rubric.md` 核查内容与成品质量。确认 `/app/output/` 只含正式交付物。
+
+## 4. 无法完成时怎样记录
+
+扫描页缺文本层、公式图分辨率不足、缺少 `python-pptx` 或 LibreOffice 时，必须按 `references/exception-handling.md` 处理。在 `status` 中标明 `partial` 或 `failed`，并填写 `status_reason`、`uncertainty`、`change_record`。严禁编造数字、引文、软件版本、运行日志、评测分数或导出件；没有实际渲染时明确记录“未执行渲染”。
+
+## 5. 随附资源
+
+- `references/output-schema.md` 给出结果字段、类型和证据规则。`references/pptx-layout-rules.md` 给出字号、空间、双栏和溢出控制。
+- `references/quality-checklist.md` 核查四项交付要求。`references/scoring-rubric.md` 用于量化自评与互评。`references/exception-handling.md` 处理输入、模板、渲染和表述限制。
+- `templates/slide-outline.md` 定义逐页大纲与三段讲稿。
+- `scripts/inspect_env.py` 以标准库探测依赖。`scripts/inspect_template.py` 提取母版、布局与占位符边界。
+- `scripts/validate_result.py` 核对 JSON 结构及证据关系。`scripts/validate_notes.py` 交叉核对 Markdown 与 JSON 的页序、引证。`scripts/validate_pptx.py` 检查实际页数、标题、占位文本和溢出风险。
