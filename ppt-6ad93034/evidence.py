@@ -164,9 +164,6 @@ def read_source(path):
                 for i in range(1, len(doc) + 1):
                     text = pdf_page(doc, i)
                     item["records"].append(dict(page=i, text=text, state="text" if text.strip() else "image_only"))
-        elif suffix == ".json":
-            from structured import locations
-            item.update(kind="json", records=locations(path))
         elif suffix in TEXT:
             item["kind"] = "text"
             lines = path.read_text("utf-8-sig").splitlines()
@@ -205,7 +202,7 @@ def search(index_path, query, limit):
             hits = [pos for pos in positions if pos >= 0]
             if hits:
                 start = max(0, min(hits) - 65)
-                loc = {k: rec[k] for k in ("page", "row", "line", "pointer") if k in rec}
+                loc = {k: rec[k] for k in ("page", "row", "line") if k in rec}
                 matches.append((len(hits), dict(source=sid, **loc, snippet=text[start:start + 300])))
     print(json.dumps([v for _, v in sorted(matches, key=lambda pair: -pair[0])[:limit]], ensure_ascii=False))
 
@@ -375,17 +372,11 @@ def check_citations(items, sources, actual_text, issues):
             if "error" in src:
                 issue(issues, "partial", f"{cid}: material unavailable: {src['error']}")
                 continue
-            if src["kind"] == "json":
-                where, pos = "pointer", c["pointer"]
-                if "_by_pointer" not in src:
-                    src["_by_pointer"] = {r["pointer"]: r for r in src["records"]}
-                rec = src["_by_pointer"][pos]
-            else:
-                where = {"pdf": "page", "csv": "row", "text": "line"}[src["kind"]]
-                pos = target_number(c[where])
-                if pos > len(src["records"]):
-                    raise ValueError(f"{cid}: source location does not exist")
-                rec = src["records"][pos - 1]
+            where = {"pdf": "page", "csv": "row", "text": "line"}[src["kind"]]
+            pos = target_number(c[where])
+            if pos > len(src["records"]):
+                raise ValueError(f"{cid}: source location does not exist")
+            rec = src["records"][pos - 1]
             if rec.get("state") == "image_only":
                 issue(issues, "partial", f"{cid}: no text layer at physical page {pos}, obtain visual confirmation")
                 continue
@@ -414,14 +405,6 @@ def source_value(binding, source, record, quote):
     metric = binding.get("metric")
     if not category or not unit or decimal(target) is None:
         raise ValueError("category, unit and finite value are required")
-    if source["kind"] == "json" and "header" in record:
-        from structured import selection
-        cat, value = selection(record, binding)
-        if record["table"] != binding["table_pointer"] or norm(cat) != norm(category) or value != target:
-            raise ValueError("JSON table, group or value differs from the original selection")
-        if quote != record["text"] or not literal(binding["column"].casefold(), metric.casefold()):
-            raise ValueError("Row transcription or metric changed")
-        return
     if source["kind"] == "csv":
         header = source["records"][0]["cells"]
         column = binding["column"]
@@ -584,12 +567,6 @@ def check_page(plan, slide, sources):
             if b["citation"] not in citations:
                 raise LookupError("source citation unavailable or unverified")
             source, record, quote, _ = citations[b["citation"]]
-            if source["kind"] == "json" and "header" in record:
-                if norm(header) != norm(b["column"]):
-                    raise ValueError("displayed measure differs from selected JSON field")
-                if kind == "table" and (norm(actual[0][0]) != norm(b["category_column"])
-                                        or norm(actual[row - 1][0]) != cat):
-                    raise ValueError("table category or grouping field differs")
             source_value(dict(b, metric=metric), source, record, quote)
             bound.add(key)
             binding_records.append(dict(target=list(key), literal=str(b["value"]), unit=unit,
@@ -603,9 +580,7 @@ def check_page(plan, slide, sources):
             issue(issues, "failed", f"Contradictory or malformed binding: {exc}")
     for key in sorted(expected - bound, key=str):
         issue(issues, "partial", f"Unverified native value at {key}")
-    from reason import audit
-    allowed = audit(plan, objects, citations, binding_records, issues)
-    readings = narrative_readings([line for line in objects["narrative"] if norm(line) not in allowed], citations, binding_records, issues)
+    readings = narrative_readings(objects["narrative"], citations, binding_records, issues)
     levels = {record["level"] for record in issues}
     status = "failed" if "failed" in levels else "partial" if levels else "verified"
     return dict(status=status, citations={k: v[3] for k, v in citations.items()}, bindings=binding_records,

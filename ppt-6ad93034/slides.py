@@ -273,8 +273,7 @@ def choose_layout(deck, page):
         n_items = bool(page.get("body")) + len(_visual_list(page))
         cover = page.get("role") in ("cover", "title")
         selection = max(range(len(choices)), key=lambda i: _score_layout(choices[i], n_items, cover))
-    from composition import layout
-    return layout(deck,page,(selection,choices[selection]))
+    return selection, choices[selection]
 
 
 def fits(text, shape, size):
@@ -346,8 +345,6 @@ def content_slots(slide, page, W, H, warnings):
     ordered = sorted((s for s in slide.placeholders if is_content(s) and usable(s)),
                      key=lambda item: (item.left, item.top))
     required = bool(page.get("body")) + len(page.get("visuals", []))
-    from composition import order_slots
-    ordered=order_slots(page,ordered)
     if required <= len(ordered):
         if page.get("role") in ("cover", "title"):
             ordered.sort(key=lambda item: ph_type(item) != 4)
@@ -406,9 +403,6 @@ def _table(slide, rows, coords, height, donor, warnings):
                     run.font.size = Pt(font_pt)
     if nrows * .28 > height:
         warnings.append("Table is dense for its template slot; split or shorten it and inspect the render.")
-    from composition import table_style
-    from composition import numerical
-    if numerical({"type":"table","rows":rows}): table_style(item.table)
     return item
 
 
@@ -421,18 +415,15 @@ def _chart(slide, spec, coords):
         values = trace["values"]
         if len(values) != len(labels):
             raise ValueError("Chart categories and values differ in length")
-        workbook.add_series(trace["name"], values, number_format=trace.get("number_format"))
+        workbook.add_series(trace["name"], values)
     chart_type = {"bar": XL_CHART_TYPE.COLUMN_CLUSTERED, "line": XL_CHART_TYPE.LINE_MARKERS}
     chart_frame = slide.shapes.add_chart(chart_type[spec["type"]], *coords, workbook)
     chart_frame.chart.has_legend = len(traces) > 1
-    from composition import chart_style
-    chart_style(chart_frame.chart,spec)
     return chart_frame
 
 
 def add_visual(slide, visual, base, bounds, donor, warnings):
     label = str(visual.get("caption", ""))
-    if visual.get("series") and len(visual["series"])==1 and label==visual["series"][0]["name"]:label=""
     x, y, width, height = list(visual.get("box", bounds))
     label_space = min(.45, height * .16) if label else 0
     draw_h = height - label_space
@@ -498,14 +489,9 @@ def _check_source(plan, folder, report):
                   unmapped_source_pages=sorted(set(range(1, count + 1)).difference(mapping)))
 
 
-def _body(slide, body, slot, warnings, page_math=False):
+def _body(slide, body, slot, warnings):
     bounds, donor = slot
     value = "\n".join(map(str, body)) if isinstance(body, list) else str(body)
-    if page_math and donor is not None and box(donor)==bounds:
-        from composition import width
-        cap=text_size(donor,slide,'body')
-        pt=max(16,min(cap,int((bounds[2]*72-32)*20/max(1,max(width(t,20) for t in value.splitlines())))))
-        return donor,fill_text(donor,value,slide,'body',warnings,pt)
     if donor is not None and box(donor) == bounds:
         return donor, fill_text(donor, value, slide, "body", warnings)
     item = add_text(slide, bounds, value, "body", warnings, donor)
@@ -532,26 +518,15 @@ def _make_page(deck, page, number, folder, dimensions):
     title = next((ph for ph in slide.placeholders if ph_type(ph) in TITLE_TYPES and usable(ph)), None)
     if title is None:
         title = slide.shapes.add_textbox(*_inches((width * .06, height * .04, width * .88, height * .12)))
-    if page.get("refit"):
-        for obj in slide.placeholders:
-            if obj.has_text_frame:
-                obj.text_frame.margin_left=obj.text_frame.margin_right=Inches(.05)
-    heading_style = fill_text(title, page["title"], slide, "title", issues, 24 if page.get("refit") else None)
+    heading_style = fill_text(title, page["title"], slide, "title", issues)
     slots = iter(content_slots(slide, page, width, height, issues))
     kept = []
     body_style = None
-    if page.get("body") and page.get("refit"):
-        bounds,donor=next(slots)
-        body=page["body"]
-        val=body if isinstance(body,str) else "\n".join(map(str,body))
-        item=add_text(slide,bounds,val,"body",issues,donor,17)
-        kept.append(item)
-    elif page.get("body"):
-        item, body_style = _body(slide, page["body"], next(slots), issues, bool(page.get("compare")))
+    if page.get("body"):
+        item, body_style = _body(slide, page["body"], next(slots), issues)
         kept.append(item)
     for visual in page["visuals"]:
         bounds, prototype = next(slots)
-        if page.get('compare') and 'focus' not in visual:visual['focus']=page['compare']['target']
         kept.append(add_visual(slide, visual, folder, bounds, prototype, issues))
     for shape in list(slide.placeholders):
         if is_content(shape) and shape not in kept:
@@ -575,17 +550,9 @@ def _make_page(deck, page, number, folder, dimensions):
                 visuals=visuals_record, seconds=page.get("seconds"), warnings=issues)
 
 
-def build(plan_file, target, template, index=None):
+def build(plan_file, target, template):
     plan_path = Path(plan_file)
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
-    if index:
-        from structured import resolve
-        from evidence import write
-        from reason import apply
-        plan = apply(resolve(plan, index))
-        plan_path = plan_path.with_suffix(".resolved.json")
-        write(plan_path, plan)
-        print(json.dumps({"use_for_check": str(plan_path)}))
     entries = plan["slides"]
     required = plan.get("required_slides")
     if not entries or (required is not None and required != len(entries)):
@@ -598,9 +565,7 @@ def build(plan_file, target, template, index=None):
                   source_sha256=plan.get("source_sha256"), slide_size_inches=dimensions,
                   themes=theme_info(template), pages=[], status="built_pending_render_review")
     _check_source(plan, plan_path.parent, report)
-    observed=[sl.slide_layout.name for sl in presentation.slides]
     for number, spec in enumerate(entries, 1):
-        spec=dict(spec,_sample_layouts=observed)
         report["pages"].append(_make_page(presentation, spec, number, plan_path.parent, dimensions))
     for old in example_ids:
         presentation.part.drop_rel(old.rId)
@@ -628,7 +593,7 @@ def _convert(source, pdf, timeout=120):
     open_args = ",".join(("$env:SLIDE_SOURCE", "$true", "$false", "$false"))
     actions = ["$app=New-Object -ComObject PowerPoint.Application",
                f"$deck=$app.Presentations.Open({open_args})", "$deck.SaveAs($env:SLIDE_PDF,32)"]
-    cleanup = ["if ($deck) {$deck.Close()}"]
+    cleanup = ["if ($deck) {$deck.Close()}", "if ($app) {$app.Quit()}"]
     automation = "; ".join(("$app=$null", "$deck=$null",
                             "try {" + "; ".join(actions) + "} finally {" + "; ".join(cleanup) + "}"))
     env = {**os.environ, "SLIDE_SOURCE": str(source), "SLIDE_PDF": str(pdf)}
@@ -687,7 +652,6 @@ def main():
         sub.add_argument("target")
         if name == "build":
             sub.add_argument("--template", required=True)
-            sub.add_argument("--index", help="Expand JSON evidence and material selections before building")
         if name == "render":
             sub.add_argument("--timeout", type=int, default=120, help="maximum seconds for Office export (1–120)")
     args = vars(cli.parse_args())

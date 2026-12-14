@@ -319,9 +319,7 @@ def edit(source_path, patch_path, output):
             raise ValueError("Use a signature-aware editor for a digitally signed deck")
         before_notes = {p: pkg.notes(p) for p in pkg.pages}
         order = list(range(1, len(pkg.pages) + 1))
-        from precision import patch as precise
-        changes = [precise(pkg, op,Path(patch_path).resolve().parent) if op['op'] in ('point','image')
-                   else mutate(pkg,op,order) for op in patch["ops"]]
+        changes = [mutate(pkg, op, order) for op in patch["ops"]]
         # Publish only complete staged files, under one exclusive version lock.
         staged = []
         try:
@@ -334,8 +332,6 @@ def edit(source_path, patch_path, output):
                     out.writestr(copy(item), pkg.read(item.filename))
                 for name in sorted(set(pkg.modified) - pkg.names):
                     out.writestr(name, pkg.modified[name])
-            from precision import validate
-            validate(staged[0],changes,order)
             members = {}
             with ZipFile(staged[0]) as result:
                 for name in result.namelist():

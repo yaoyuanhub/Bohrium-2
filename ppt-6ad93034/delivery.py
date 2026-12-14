@@ -358,12 +358,8 @@ def check_evidence(doc, count, errors):
         if not isinstance(citation, dict):
             return False
         loc = [citation[k] for k in ("page", "row", "line") if k in citation]
-        pointer = citation.get("pointer")
-        valid = (not loc and isinstance(pointer, str) and (pointer == "" or pointer.startswith("/"))
-                 and not re.search(r"~(?![01])", pointer)) if "pointer" in citation else (
-                     len(loc) == 1 and type(loc[0]) is int and loc[0] > 0)
         return (isinstance(citation.get("source"), str) and bool(citation["source"].strip())
-                and checksum(citation.get("sha256")) and valid
+                and checksum(citation.get("sha256")) and len(loc) == 1 and type(loc[0]) is int and loc[0] > 0
                 and isinstance(citation.get("quote"), str) and bool(citation["quote"].strip()))
 
     if doc.get("status") != "verified" or doc.get("issues") != [] or not checksum(doc.get("plan_sha256")):
@@ -558,7 +554,7 @@ def run(args):
         print(json.dumps({"initialized": True, "result": str(result_path)}))
         return 0
 
-    errors, facts, draft = [], {}, {}
+    errors, facts = [], {}
     if args.draft:
         try:
             draft = read_json(args.draft)
@@ -571,8 +567,6 @@ def run(args):
     result["case_id"] = case_id
     try:
         facts = check_reports(args, case, out, errors)
-        from record import record
-        record(args, case, out, facts, result, draft, errors, atomic_json)
         output_references(result, out, facts, errors)
     except Exception as exc:
         errors.append(f"deck verification: {exc}")
@@ -592,7 +586,7 @@ def run(args):
     # For an open result also make its reason for an incomplete delivery visible.
     raw = case["output_contract"]
     plain_map = not isinstance(raw, dict) or not any(k in raw for k in ("$schema", "properties", "type", "additionalProperties"))
-    if plain_map and not isinstance(raw,list) and "delivery_check" not in schema.get("properties", {}):
+    if plain_map and "delivery_check" not in schema.get("properties", {}):
         result["delivery_check"] = {"status": state, "report": "delivery-audit.json", "blockers": errors}
     audit = {"case_id": case_id, "status": state, "blockers": errors, "verified_artifacts": facts}
     atomic_json(result_path, result)
