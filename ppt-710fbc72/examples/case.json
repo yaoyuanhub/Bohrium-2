@@ -1,0 +1,26 @@
+{
+  "case_id": "example",
+  "target_template": "template.pptx",
+  "constraints": {
+    "slide_count": 1,
+    "duration_seconds": 45
+  },
+  "output_contract": {
+    "presentation": {
+      "pptx": null,
+      "page_count": null
+    },
+    "render": {
+      "pdf": null,
+      "pngs": null,
+      "status": null
+    },
+    "sources": {
+      "evidence_map": null
+    },
+    "checks": {
+      "report": null,
+      "status": null
+    }
+  }
+}

@@ -1,0 +1,1 @@
+Group A latency was 15 ms. The measurement covers one device.
