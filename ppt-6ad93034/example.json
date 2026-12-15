@@ -1,114 +1,65 @@
 {
-  "required_slides": 3,
-  "audience": "Synthetic methods seminar",
-  "duration_seconds": 180,
+  "required_slides": 2,
+  "audience": "课程讨论班",
+  "duration_seconds": 60,
+  "qa": [
+    {
+      "question": "能断定另一种算法更快吗？",
+      "answer": "这里只比较相同算法的两次缓存状态，不能据此判断算法差异。",
+      "pages": [
+        2
+      ]
+    }
+  ],
   "slides": [
     {
-      "role": "cover",
-      "title": "How do the two specimens compare after drying?",
-      "body": [
-        "Both specimens underwent the same drying and weighing procedure."
-      ],
-      "notes": "Introduce the synthetic comparison and explain that both specimens used the same procedure.",
-      "seconds": 40,
+      "title": "缓存状态会影响怎样解读耗时",
+      "role": "title",
+      "body": "同一设备读取同一份索引",
+      "notes": "两次读取之间只切换了缓存状态。先看实际记录，再讨论哪些推断超出这张表。",
+      "seconds": 21,
       "evidence": [
-        "Synthetic demonstration, line 2"
+        "example-source.txt L2"
       ],
-      "citations": [
-        {
-          "id": "setup",
-          "source": "S1",
-          "line": 2,
-          "quote": "Both specimens underwent the same drying and weighing procedure."
-        }
-      ]
+      "transition": "下面比较两次读取各自用了多少毫秒。",
+      "layout_index": 0
     },
     {
-      "role": "result",
-      "title": "The treated specimen had greater dry mass",
+      "title": "两次读取分别用了 84 和 29 毫秒",
       "body": [
-        "Read both measurements in milligrams."
+        "冷缓存用时 84 毫秒",
+        "热缓存用时 29 毫秒",
+        "每种状态只测一次"
       ],
-      "notes": "Read the groups and units aloud. These are individual measurements.",
-      "seconds": 85,
+      "visual": {
+        "type": "bar",
+        "categories": [
+          "冷缓存",
+          "热缓存"
+        ],
+        "series": [
+          {
+            "name": "读取耗时（毫秒）",
+            "values": [
+              84,
+              29
+            ]
+          }
+        ],
+        "box": [
+          6.35,
+          1.62,
+          6.1,
+          4.45
+        ],
+        "caption": "示意表 1　单次读取耗时（毫秒）"
+      },
+      "notes": "本次热缓存记录更短。两种状态各一次，不能推断长期平均用时，也没有做显著性检验。",
+      "seconds": 39,
       "evidence": [
-        "Synthetic demonstration, lines 3 and 4"
+        "example-source.txt L3–L5"
       ],
-      "citations": [
-        {
-          "id": "control",
-          "source": "S1",
-          "line": 3,
-          "quote": "Control dry mass was 12 mg."
-        },
-        {
-          "id": "treated",
-          "source": "S1",
-          "line": 4,
-          "quote": "Treated dry mass was 18 mg."
-        }
-      ],
-      "visuals": [
-        {
-          "type": "bar",
-          "categories": [
-            "Control",
-            "Treated"
-          ],
-          "series": [
-            {
-              "name": "Dry mass (mg)",
-              "values": [
-                12,
-                18
-              ]
-            }
-          ],
-          "caption": "Dry mass after the common procedure"
-        }
-      ],
-      "bindings": [
-        {
-          "kind": "chart",
-          "object": 1,
-          "series": "Dry mass (mg)",
-          "metric": "dry mass",
-          "category": "Control",
-          "value": "12",
-          "unit": "mg",
-          "citation": "control"
-        },
-        {
-          "kind": "chart",
-          "object": 1,
-          "series": "Dry mass (mg)",
-          "metric": "dry mass",
-          "category": "Treated",
-          "value": "18",
-          "unit": "mg",
-          "citation": "treated"
-        }
-      ]
-    },
-    {
-      "role": "closing",
-      "title": "Replicate variability remains unknown",
-      "body": [
-        "Each condition contributed one specimen."
-      ],
-      "notes": "Separate the observed mass difference from a population-level conclusion.",
-      "seconds": 55,
-      "evidence": [
-        "Synthetic demonstration, line 5"
-      ],
-      "citations": [
-        {
-          "id": "limit",
-          "source": "S1",
-          "line": 5,
-          "quote": "Each condition contributed one specimen. Replicate variability was not measured."
-        }
-      ]
+      "layout_index": 5
     }
   ]
 }

@@ -1,5 +1,0 @@
-Synthetic demonstration of a two-specimen dry mass comparison.
-Both specimens underwent the same drying and weighing procedure.
-Control dry mass was 12 mg.
-Treated dry mass was 18 mg.
-Each condition contributed one specimen. Replicate variability was not measured.
