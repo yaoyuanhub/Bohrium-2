@@ -255,6 +255,10 @@ def _hpts(cx,cy,w,h):hw,hh=w/2,h/2;b=min(hw*0.28,hh*0.62,16);return [(cx-hw+b,cy
 def _dpts(cx,cy,w,h):return [(cx,cy-h/2),(cx+w/2,cy),(cx,cy+h/2),(cx-w/2,cy)]
 def _ply(pts,ox=0.0):return " ".join(f"{a+ox:.1f},{b+ox:.1f}" for a,b in pts)
 
+def _ptm_name(code,zh=False):
+  names={'P':('Phosphorylation','磷酸化'),'Ub':('Ubiquitination','泛素化'),'Ac':('Acetylation','乙酰化'),'Me':('Methylation','甲基化'),'SUMO':('SUMOylation','SUMO 化')}
+  return names[code][int(zh)] if code in names else ('修饰: ' if zh else 'PTM: ')+code
+
 def _bpt(nd,tx,ty,port="auto"):
   cx,cy,w,h,sh=nd["cx"],nd["cy"],nd["w"],nd["h"],nd.get("shape","rect")
   hw,hh,pn,fr=w/2,h/2,str(port or "auto").strip().lower(),0.0
@@ -811,7 +815,8 @@ class Canvas:
     if ptm and str(ptm).strip():
       ph_=round(max(15.5,pf*1.48),1);pw_=max(ph_+2.0,_mpx(_flat(ptm),pf,1)+8.5)
       px_,py_=(mx,my) if lsg is None and self._ovl(mx,my,pw_,ph_)<=0 else self._place_lbl(mx,my,tx,ty,elen,pw_,ph_,-lsg if lsg is not None else None)[:2]
-      self._L["layer-annotations"].append(self._ptm(px_,py_,str(ptm),pf)[0])
+      badge=self._ptm(px_,py_,str(ptm),pf)[0]
+      self._L["layer-annotations"].append(f'<g id="{sid}-modification" data-owner="{sid}">{badge}</g>')
     elif dk=="hypothetical" and not (label and str(label).strip()):qf=self._fmin;qr=round(max(7.5,qf*0.68),1);self._L["layer-annotations"].append('<g class="edge-label">'+_ci(mx,my,qr,"#FFFFFF",col,1.1)+self._tx(mx,my+qf*0.34,"?",qf,"700",col,"middle")+"</g>")
     if (pol,dk) not in self._ue:self._ue.append((pol,dk))
     self._edges[edge_id]={"id":edge_id,"svg_id":sid,"main_path":sid+"-path","geometry":ds,"src":src if isinstance(src,str) else list(src),"dst":dst if isinstance(dst,str) else list(dst),"polarity":pol,"directness":dk,"label":label,"ptm":ptm,"mx":mx,"my":my,"tx":tx,"ty":ty,"len":elen,"curve":cv,"cat":[],"source_ref":(source_ref if source_ref is not None else self.default_source_ref),**_exm({**_extra,"weight":weight,"confidence":confidence})}
@@ -1019,7 +1024,7 @@ class Canvas:
     if self._has_na:nl="来源标为 NA" if zh else "NA (source)";tk.append((43+_mpx(nl,fs),lambda o,c,_l=nl:_rc(o,c-6.5,22,13,3,"url(#pat-na-hatch)","#475569",1.2,sd="4,2")+lt(o+27,c,_l)))
     if self._has_lof:ll="功能缺失 (LOF)" if zh else "Loss-of-function (LOF)";tk.append((36+_mpx(ll,fs),lambda o,c,_l=ll:_lof(o+7.5,c,6.8)+lt(o+19.5,c,_l)))
     for cd in list(self._up):
-      pl=f"修饰: {cd}" if zh else f"PTM: {cd}";pw=max(fs*1.8,_mpx(cd,fs,1)+12)
+      pl=_ptm_name(cd,zh);pw=max(fs*1.8,_mpx(cd,fs,1)+12)
       tk.append((pw+18+_mpx(pl,fs),lambda o,c,_d=cd,_l=pl,_w=pw:(lambda q:q[0]+lt(o+max(_w,q[1])+6,c,_l))(self._ptm(o+_w/2,c,_d,fs,0))))
     if self._ew_used:
       w0,w1=self._ew_rng;wl=("线宽: 低 — 高" if zh else "Width: low — high")+(f" ({w0:g}–{w1:g})" if w1>w0 else "")
@@ -1074,6 +1079,18 @@ class Canvas:
     bl=[f'<g id="{l}">\n'+"\n".join(b)+"\n</g>" if (b:=[bg]+self._L[l] if l=="layer-bg" else el if l=="layer-edges" else self._L[l]) else f'<g id="{l}"/>' for l in LAYERS]
     svg=f'<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="{SVG_NS}" xmlns:xlink="{XLINK_NS}" width="{ws}" height="{hs}" viewBox="0 0 {ws} {hs}">\n<defs>\n'+"\n".join(df)+"\n</defs>\n"+"\n".join(bl)+"\n</svg>\n"
     for tk,ch,nh in self._ct:svg=svg.replace(tk,nh if self._has_log2fc_context else ch)
+    # Keep provenance in the editable SVG, also when separated from the report.
+    if getattr(self,"_linked",False):
+      attrs={}
+      for obj in [*self._nodes.values(),*self._edges.values(),*self._observations,*self._ch]:
+        sid=obj["svg_id"]
+        a={"ref":obj.get("source_ref"),"entity":obj.get("entity_id"),"species":obj.get("species"),
+           "source-id":obj.get("src"),"target-id":obj.get("dst",obj.get("target")),"condition":obj.get("condition",obj.get("context"))}
+        attrs[sid]="".join(f' data-{k}="{_esc(v)}"' for k,v in a.items() if v and v!="unknown")
+      for item in self._bindings:
+        d=item["datum"];sid=item["svg_id"]
+        attrs[sid]=attrs.get(sid,"")+f' data-row="{int(d["row"])}" data-metric="{_esc(d["metric"])}"'
+      svg=re.sub(r'<g id="([^"]+)"',lambda m:m[0]+attrs.get(m[1],""),svg)
     return svg.replace("\r\n","\n").replace("\r","\n")
 
   def to_manifest(self)->dict:
@@ -1085,7 +1102,7 @@ class Canvas:
          +[{"group":"node","kind":k,"label":self.palette["nodes"].get(k,_DND)[lg]} for k in self._uk]
          +([{"group":"quant","label":f"{self.quant_label} [-{self.quant_vlim:g}, +{self.quant_vlim:g}]"}] if self._has_log2fc_context else [])
          +([{"group":"na","label":"NA (source)"}] if self._has_na else [])+([{"group":"lof","label":"Loss-of-function (LOF)"}] if self._has_lof else [])
-         +[{"group":"ptm","label":f"PTM: {cd}"} for cd in self._up]
+         +[{"group":"ptm","label":_ptm_name(cd,lg=="zh")} for cd in self._up]
          +([{"group":"edge_weight","label":f"Width: {self._ew_rng[0]:g}-{self._ew_rng[1]:g}"}] if self._ew_used else [])
          +([{"group":"conflict","label":"Data conflict / note"}] if self._has_conflict else []))
     srf=[];[srf.append(s) for s in [*(str(x.get("source_ref") or "").strip() for x in nl+el+self._observations+self._ch)] if s and s not in srf]

@@ -24,7 +24,7 @@ with warnings.catch_warnings():
 
 import _delivery, tempfile
 import _publication as pub
-VERSION, STDOUT_MAX, DEF_ATT = "local-E", 2180, 2
+VERSION, STDOUT_MAX, DEF_ATT = "local-F", 2180, 2
 CTX_F, SNAP_F = ".audit_context.json", ".last_valid_manifest.json"
 DEF_KEYS = ["case_id", "status", "editable_source", "export_artifact", "content_map", "compliance_checks", "exceptions"]
 DEF_FONT = "Arial, Helvetica, 'Liberation Sans', 'DejaVu Sans', 'Noto Sans CJK SC', 'Source Han Sans SC', 'WenQuanYi Micro Hei', 'WenQuanYi Zen Hei', 'Noto Sans CJK JP', 'Noto Sans SC', 'Droid Sans Fallback', 'Microsoft YaHei', sans-serif"

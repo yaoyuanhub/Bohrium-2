@@ -1,4 +1,4 @@
-# Bio-Pathway Figure • E local candidate
+# Bio-Pathway Figure • F local candidate
 
 Follow SKILL.md for the new semantic entry and references/composition.md for options. The original Canvas, table, edit and export interfaces remain available. The fictional example in SKILL.md requires the matching facts in task.md and the actual case contract. The separate quantitative example uses the lower-level Canvas.
 

@@ -20,6 +20,7 @@ def checks(s,ns,es):
             return key in (q if isinstance(q,list) else [q]) and (not isinstance(spec,dict) or all(a.get(k)==v for k,v in spec.get('expect',{}).items()))
         if not any(matches(a) for a in items):raise ValueError('missing or mismatched evidence '+key)
 def register(c,s):
+    c._linked=True
     for key,spec in s.get('requirements',{}).items():c.require(key,spec)
 def group(c,o,g):
     sid=bc._sid(o['id'])

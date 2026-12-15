@@ -12,3 +12,5 @@ Local C derives from the R3-A copy above. New local work covers output transacti
 Local D adds semantic composition and constrained label fitting. The local user-provided layout prototype informed the bounded ordering method.
 
 E adapts the local D branch. Changes cover event semantics, role alignment, observation tables, linked states, point charts and evidence records. No public version or score is claimed.
+
+F extends the local E branch with modification display, SVG source links and a bounded branch layout. Design review included Xiasts/zzu-p2-03-bio-pathway-diagrams-skill (2e62b329) and small-mouse-zjc/cugb-p2-scientific-skills-20261204 (490bae86). No code or examples from these two repositories are bundled. Original upstream notices remain applicable.

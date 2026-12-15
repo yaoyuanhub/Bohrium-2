@@ -133,6 +133,11 @@ def mismatch(edge, group, groups=None, duplicates=()):
             marker=groups.get(mid)
             if marker is None or mid in duplicates or _shape(marker)!=_shape(ET.fromstring(_mk_xml(mid,'mk-'+kind,path.get('stroke')))):
                 return 'changed marker definition '+mid
+    if edge.get('ptm') and groups is not None:
+        badge=groups.get(uid+'-modification')
+        if badge is None or uid+'-modification' in duplicates or badge.get('data-owner')!=uid:return 'missing modification group'
+        if ''.join(badge.itertext()).strip()!=str(edge['ptm']).strip():return 'changed modification or site'
+        if any(t.get('display')=='none' or t.get('visibility')=='hidden' or t.get('opacity')=='0' for t in badge.iter()):return 'hidden modification'
     stroke = [float(v) for v in re.findall(r'(?:\d+\.?\d*|\.\d+)',path.get('stroke-dasharray',''))]
     if stroke != {'direct':[], 'indirect':[9,6], 'hypothetical':[2,5.5]}.get(dk):
         return 'check dash pattern'
@@ -160,7 +165,7 @@ def audit(man, text, root, original):
             uid = str(item.get('id','?'))
             row = {k:item[k] for k in ('id','source_ref','evidence','condition','support','declared_relation',
                    'declared_directness','polarity','directness','membrane_id','original_center',
-                   'anchor_axis','review_reason','conflict','noncausal','svg_id','src','dst','entity_id','req_id','target','measure','result','baseline','context') if k in item}
+                   'anchor_axis','review_reason','conflict','noncausal','svg_id','src','dst','entity_id','req_id','ptm','species','aliases','target','measure','result','baseline','context') if k in item}
             refs = item.get('source_ref')
             row.update(role=role,locator_checks=[locate(x,root,cache) for x in (refs if isinstance(refs,list) and refs else [refs])])
             result['objects'].append(row)

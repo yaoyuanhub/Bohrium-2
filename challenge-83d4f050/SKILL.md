@@ -12,7 +12,7 @@ S=/skills/weekly-skill/scripts
 python -B "$S/intake.py" --input-dir /input --out work/intake_summary.json
 ```
 
-2. Preserve an existing source if asked to edit. A reference image alone does not require editing. For new work pick the reading question and encode the supported facts once. Save work/build_figure.py. Use observations for measured comparisons with real controls and time points. Keep negative results. Assign main_path only for a supported chain. A pure mechanism needs no observations. For comparisons alone use view="matrix" or, for comparable individual numbers, view="dots". Use Canvas directly for specified chart types or constrained diagrams.
+2. Preserve an existing source if asked to edit. A reference image alone does not require editing. For new work pick the reading question and encode the supported facts once. Save work/build_figure.py. Use observations for measured comparisons with real controls and time points. Keep negative results. Assign main_path only for a supported chain. A pure mechanism needs no observations. When a kinase and substrate are supported, encode catalysis and set ptm="P" on the relation, appending :site only for documented residues. This alone implies no activation. Use species and aliases for disambiguation. See references/composition.md only as needed. For comparisons alone use view="matrix" or, for comparable individual numbers, view="dots". Use Canvas directly for specified chart types or constrained diagrams.
 
 Fictional example only. Here task.md line 1 reports A binding B, direct inhibition of P by A, indirect positive regulation of R by P and two comparisons. Replace every example fact from the actual material.
 

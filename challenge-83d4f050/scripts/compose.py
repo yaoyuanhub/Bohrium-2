@@ -101,7 +101,14 @@ def expand(s):
                 d.update({key:v for key,v in o.items() if key not in ('id','eid')})
                 d.setdefault('kind','conversion')
                 es.append(dict(d,id=o.get('eid',k+'-'+group+str(j)),src=a,dst=b))
+    for n in ns:
+        codes=n.get('ptm')
+        if isinstance(codes,(list,tuple)) and len(codes)>4:
+            raise ValueError('more than four modification badges: use a site label or event')
+        if codes and not n.get('ref'):raise ValueError('site needs a source locator')
     for e in es:
+        if e.get('ptm') and not isinstance(e['ptm'],str):
+            raise ValueError('use one text label for supported sites on a reaction')
         e.setdefault('support','unreported')
         if not e.get('directness'):
             e['directness']='direct' if e['kind'] in ('association','correlation','unspecified') else 'hypothetical'
@@ -159,6 +166,7 @@ def plan(ns,es,s,width,metrics,align):
     title=max([metrics[r['label'],15,700] for r in rows]+[0])
     inset=36+(min(225,title+38) if title else 0)
     gap=max([88 if es else 18]+[metrics[e.get('label',''),13,500]+34 for e in es])
+    gap=max([gap]+[metrics[e['ptm'],13,700]+62 for e in es if e.get('ptm')])
     space=width-inset-36-gap*(len(stages)-1)
     if space<108*len(stages):raise ValueError('use fewer stages or wider canvas')
     sizes={}
@@ -214,6 +222,37 @@ def route(a,b,pos,outer,feedback=False):
     if blocks:return dict(port_src='s',port_dst='s',via=[(x,outer),(u,outer)])
     return {}
 
+def fan_routes(pos,es,s):
+    # Reserve a free inter-column gutter only for a simple two-way fork.
+    if s.get('gates') or s.get('zones') or s.get('conditions'):return {}
+    outbound=defaultdict(list); incoming=defaultdict(int)
+    for e in es:
+        outbound[e['src']].append(e)
+        incoming[e['dst']]+=1
+    routes={}
+    for key,edges in outbound.items():
+        x,y,w,h=pos[key]
+        arms=[e for e in edges if pos[e['dst']][0]>x]
+        if len(arms)!=2 or any(e.get('label') or e.get('feedback') or e.get('ptm') or
+            e['kind'] not in ('inhibition','activation','conversion') or incoming[e['dst']]!=1 for e in arms):continue
+        arms.sort(key=lambda e:pos[e['dst']][1])
+        (u,a,wa,ha),(v,b,wb,hb)=[pos[e['dst']] for e in arms]
+        if u!=v or any(x<xx<u for xx,*_ in pos.values()):continue
+        if any(e['src']!=key and min(pos[e['src']][0],pos[e['dst']][0])<=x and
+               max(pos[e['src']][0],pos[e['dst']][0])>=u for e in es):continue
+        left=x+w/2;right=u-max(wa,wb)/2
+        if right-left<78 or b-a<(ha+hb)/2+24:continue
+        if min(abs(y-a),abs(y-b))>h*.25:continue
+        near,far=(0,1) if abs(y-a)<=abs(y-b) else (1,0)
+        # Avoid a right-angle turn on the short, already aligned arm.
+        if abs(y-(a,b)[near])>1:continue
+        routes[arms[near]['id']]=dict(port_src='e',port_dst='w')
+        offset=.30 if far else -.30
+        mid=(left+right)/2
+        routes[arms[far]['id']]=dict(port_src='e:'+str(offset),port_dst='w',
+            via=[(mid,y+h*offset),(mid,(a,b)[far])])
+    return routes
+
 def compose(s,context=None):
     if s.get('action')=='edit':
         from fit_label import edit
@@ -224,6 +263,7 @@ def compose(s,context=None):
     labels+=[(r['label'],15,700) for r in s.get('conditions',[])]+[('',15,700)]
     labels+=[(e.get('label',''),13,500) for e in es]
     if s.get('view') in ('dots','matrix'):return ro.standalone(s,ns,es,width)
+    labels+=[(e['ptm'],13,700) for e in es if e.get('ptm')]
     metrics=measure(labels)
     pos,bounds,bottom=plan(ns,es,s,width,metrics,(context or {}).get('align',True))
     if (context or {}).get("straighten",True):pos=straighten(pos,ns,es,s)
@@ -247,7 +287,7 @@ def compose(s,context=None):
     for n in ns:
         k=n['id'];x,y,w,h=pos[k]
         if n.get('membrane'):raise ValueError('use gates for membrane anchors')
-        opts=dict(nid=k,label=n['label'],cx=x,cy=y,w=w,h=h,auto_size=False,kind=n.get('kind','process'),shape=n.get('shape'),members=n.get('members'),req_id=n.get('req_id'),entity_id=n.get('entity',k),condition=n.get('condition'),compartment=n.get('zone'),stroke='#18796D' if k in focus else '#8396AB')
+        opts=dict(nid=k,label=n['label'],cx=x,cy=y,w=w,h=h,auto_size=False,kind=n.get('kind','process'),shape=n.get('shape'),members=n.get('members'),species=n.get('species','unknown'),aliases=n.get('aliases'),ptm=n.get('ptm'),req_id=n.get('req_id'),entity_id=n.get('entity',k),condition=n.get('condition'),compartment=n.get('zone'),stroke='#18796D' if k in focus else '#8396AB')
         if 'datum' in n:fi.add_bound_node(c,opts,n['datum'],n['scale'],n.get('precision',2))
         else:c.add_node(**opts,sublabel=n.get('state'),source_ref=n['ref'])
     gates={}
@@ -265,6 +305,7 @@ def compose(s,context=None):
         c.add_decision(gate['label']+' '+gate['ref'])
         gates[gate['id']]=(gx,gy)
     count=0
+    forks=fan_routes(pos,es,s) if (context or {}).get('fan',True) else {}
     for e in sorted(es,key=lambda e:e['id'] not in focus):
         a,b=e['src'],e['dst']
         r=route(a,b,pos,bottom+count*22,e.get('feedback'))
@@ -277,7 +318,8 @@ def compose(s,context=None):
             xmid,ymid=gates[e['gate']]
             if max(abs(pos[k][0]-xmid) for k in [a,b])>1:raise ValueError('align transport with channel')
             r=dict(via=[(xmid,ymid)])
-        c.add_edge(a,b,eid=e['id'],req_id=e.get('req_id'),polarity=e['kind'],directness=e.get('directness','direct'),label=e.get('label'),source_ref=e['ref'],condition=e.get('condition'),support=e.get('support') or 'unreported',style='straight',stroke_w=2.7 if e['id'] in focus else 2.1,**r)
+        if e['id'] in forks:r=forks[e['id']]
+        c.add_edge(a,b,eid=e['id'],ptm=e.get('ptm'),req_id=e.get('req_id'),polarity=e['kind'],directness=e.get('directness','direct'),label=e.get('label'),source_ref=e['ref'],condition=e.get('condition'),support=e.get('support') or 'unreported',style='straight',stroke_w=2.7 if e['id'] in focus else 2.1,**r)
     bottom+=count*22
     for note in s.get('notes',[]):
         c.add_text_note(note['text'],36,bottom,w=width-72,fs=15,bold=True)
@@ -286,6 +328,6 @@ def compose(s,context=None):
     ro.table(c,s,width,bottom+4)
     if len(c._uk)==1 and not es:c._uk.clear()
     if c._bindings:c._uk[:]=[k for k in c._uk if any(n.get('kind','process')==k and 'datum' not in n for n in ns)]
-    if es:c.add_auto_legend()
+    if es or c._up:c.add_auto_legend()
     elif c._bindings:fi.scale_legend(c)
     return c
