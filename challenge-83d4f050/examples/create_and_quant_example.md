@@ -1,87 +1,43 @@
-# Synthetic Example: Create & Quantitative Mapping
+# Quantitative example
 
-> **Synthetic minimal walkthrough** (`Ligand-A`, `Receptor-R`, `Kinase-K`, `Substrate-S`, `Product-P`, `Gene-G`). Paths use `/skills/weekly-skill/scripts` (replace with local `<SKILL_DIR>/scripts` when running outside `/skills/weekly-skill`).
-
-## 1. Mock Input (`/input/quant.csv`)
+Synthetic input /input/quant.csv. The work order specifies a contrast T, effect metric log2FC, an NA token, SEM in the same units and a symmetric range. Each row corresponds to one protein.
 
 ```csv
-entity,log2FC,compartment
-Receptor-R,1.35,Plasma Membrane
-Kinase-K,2.40,Cytosol
-Enzyme-E,-1.65,Cytosol
-Gene-G,2.80,Nucleus
-Regulator-N,NA,Cytosol
+id,contrast,log2FC,padj,SEM
+X,T,-1.25,0.02,0.10
+Y,T,0,0.04,0.09
+Z,T,NA,NA,NA
+W,T,1.53,0.13,0.21
+X,C,2.5,0.50,0.12
 ```
 
-## 2. Intake (Parallel with Reading Metadata)
-
-```bash
-python -B /skills/weekly-skill/scripts/intake.py --input-dir /input --out work/intake_summary.json --render-pages-dir work/pdf_pages
-```
-
-In the same parallel turn, read `/input/case.json`, `/input/task.md`, `/input/artifacts/figure-workorder.json`, and `/input/quant.csv` (read `work/intake_summary.json` only if `intake.py` stdout shows `[TRUNC`; otherwise stdout already lists `MODE` and `TABLES`).
-
-## 3. Compact Builder (`work/build_figure.py`)
+Use work as the current directory or run the exporter from its parent. First run intake. Save this as work/build_figure.py.
 
 ```python
-# Zones:
-# - Top (y 80-168): Extracellular ligand
-# - Membrane (y 180): Dimer receptor spanning plasma bilayer
-# - Middle (y 198-496): Cytosolic kinase cascade + enzymatic conversion & cofactor arc
-# - Bottom (y 510-638): Nuclear DNA TSS target; auto-legend placed below content
-import csv, sys
-sys.path.insert(0, "/skills/weekly-skill/scripts")  # or local <SKILL_DIR>/scripts
-import bio_canvas as bc
-
-q = {}
-with open("/input/quant.csv", encoding="utf-8") as fh:
-    for r in csv.DictReader(fh):
-        v = r["log2FC"].strip()
-        q[r["entity"]] = None if v.upper() == "NA" else float(v)
-
-c = bc.Canvas(
-    width=1200,
-    height=740,
-    title="Synthetic Receptor-Kinase Pathway",
-    quant_vlim=3.0,
-    default_source_ref="p2 Fig1",
-)
-c.add_compartment("ex", "Extracellular", 40, 80, 1120, 88, kind="extracellular")
-c.add_membrane("pm", 40, 180, 1160, 180, label="Plasma Membrane")
-c.add_compartment("cy", "Cytosol", 40, 198, 1120, 298, kind="cytosol")
-c.add_compartment("nu", "Nucleus", 40, 510, 1120, 128, kind="nucleus", dashed=True)
-
-# Compartments auto-inferred from enclosing container/membrane when omitted; pass terse source_ref=
-c.add_node("la", "Ligand-A", 260, 124, kind="cytokine", source_ref="p2 Fig1")
-c.add_receptor("rr", "Receptor-R", 260, 180, archetype="dimer", log2fc=q["Receptor-R"], source_ref="quant.csv")
-c.add_node("kk", "Kinase-K", 260, 315, kind="kinase", log2fc=q["Kinase-K"], ptm="P", sublabel="Ser110-P", significance="**", source_ref="quant.csv")
-c.add_node("rn", "Regulator-N", 495, 315, kind="protein", is_na=True, source_ref="quant.csv")
-c.add_node("ss", "Substrate-S", 820, 280, kind="metabolite", source_ref="p2 Fig1")
-c.add_node("pp", "Product-P", 820, 435, kind="metabolite", source_ref="p2 Fig1")
-c.add_node("ee", "Enzyme-E", 660, 358, kind="enzyme", log2fc=q["Enzyme-E"], source_ref="quant.csv")
-c.add_dna_tss("gg", "GENE-G", 260, 574, motif="Box-1", log2fc=q["Gene-G"], species="human", source_ref="quant.csv")
-
-c.add_edge("la", "rr", polarity="binding", source_ref="p2 Fig1")
-c.add_edge("rr", "kk", polarity="activation", ptm="P", weight=1.3, source_ref="p2 Fig1")
-c.add_edge("rn", "kk", polarity="unspecified", directness="hypothetical", source_ref="p2 Fig1")
-c.add_edge("kk", "gg", polarity="activation", directness="indirect", source_ref="p2 Fig1")
-eid, _ = c.add_edge("ss", "pp", polarity="conversion", source_ref="p2 Fig1")
-c.add_catalysis_to_edge("ee", eid, source_ref="p2 Fig1")
-c.add_cofactor_arc(eid, "Cofactor-Red", "Cofactor-Ox", side="right")
-c.add_edge("kk", "ee", polarity="inhibition", ptm="P", source_ref="p2 Fig1")
-c.add_auto_legend(x=40, y=None, w=1120)
-c.save("work/fig.svg", manifest_path="work/manifest.json")
+from pathlib import Path
+import sys,json
+sys.path.insert(0,"/skills/weekly-skill/scripts")
+from bio_canvas import Canvas
+from figure_inputs import bind_table,Scale,add_bound_node
+w=Path(__file__).resolve().parent
+info=json.loads((w/'intake_summary.json').read_bytes())
+def column(name):
+    return bind_table(info,file="quant.csv",keys=["id"],metric=name,
+                      where={"contrast":"T"},na_tokens=["NA"])
+t=column("log2FC")
+err=column("SEM")
+rows=[t.lookup(k) for k in "XYZW"]
+s=Scale(rows,domain=(-2,2))
+c=Canvas(width=880,height=520,title="Protein response",subtitle="Contrast T",case_id=info["contract"]["case_id"])
+c.require("T","Protein measurements in contrast T")
+bars=[]
+for i,d in enumerate(rows):
+    k=d["row_key"][0]
+    add_bound_node(c,dict(nid=k,label=k,cx=131+i*206,cy=123,req_id="T"),d,s)
+    bars.append(dict(id=k,label=k,datum=d,scale=s,sem_datum=err.lookup(k) if d["state"]=="number" else None))
+c.add_diverging_bar_panel(40,190,800,270,bars,title="Effects and uncertainty",pid="effects")
+c.add_auto_legend()
+c.save(w/"fig.svg",w/"manifest.json")
 ```
 
-## 4. Checkpoint, Visual Inspect & Seal
-
-```bash
-python -B /skills/weekly-skill/scripts/audit_export.py --mode checkpoint --run-script work/build_figure.py \
-  --svg work/fig.svg --manifest work/manifest.json --intake work/intake_summary.json --out-dir /app/output
-# Inspect work/preview_inspect.png ONCE (confirm zero overlaps & auto NA hatch on Regulator-N).
-# If a visual tweak is needed, run POLISH_CMD once; otherwise copy-paste SEAL_CMD (<1s) and stop on [FINAL_LOCKED_STOP_NOW]:
-python -B /skills/weekly-skill/scripts/audit_export.py --mode final --svg /app/output/fig.svg \
-  --manifest work/manifest.json --intake work/intake_summary.json --out-dir /app/output --preview-checked
-```
-
-`/app/output/result.json` reports `"status": "complete"` and `"exceptions": []`.
+The zero estimate has zero length. Its SEM is still drawn. NA is hatched. A p-value never substitutes for an effect. Only add a significance mark for an explicit threshold and the correct metric. For a nonnegative measurement pass signed=False and use nodes or a chart appropriate to the raw data. In the absence of a continuous domain use labeled nodes. Bind by exact column name or one-based position and inspect the original headers. For XLSX, supply sheet and header_rows for merged headers. The workbook is reopened to distinguish uncached formulas. Do not map missing keys, invalid values or duplicates to NA.

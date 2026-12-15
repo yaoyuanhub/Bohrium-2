@@ -53,26 +53,6 @@ def digest(path):
     return h.hexdigest()
 
 
-def snapshot(directory, source, exports):
-    result = {}
-    if isinstance(source, dict):
-        for path in [source.get("path"), source.get("drawio_path")]:
-            if path:
-                result[path] = digest(directory / Path(path).name)
-    for key in ("png","pdf"):
-        entry = (exports or {}).get(key)
-        if isinstance(entry, dict) and entry.get("path"):
-            result[entry["path"]] = digest(directory / Path(entry["path"]).name)
-    return result
-
-
-def same_snapshot(folder, evidence):
-    try:
-        return bool(evidence) and all(digest(folder / Path(p).name) == h for p,h in evidence.items())
-    except (OSError, ValueError):
-        return False
-
-
 def _kind(value):
     if isinstance(value, str): return "string"
     if isinstance(value, bool): return "boolean"
@@ -118,6 +98,13 @@ def _shape(value, spec, field, issues, depth=0):
         issues.append(field)
     if isinstance(value,str) and isinstance(s.get("minLength"),int) and len(value)<s["minLength"]:
         issues.append(field)
+    if "const" in s and value!=s["const"]: issues.append(field)
+    if isinstance(value,(int,float)) and not isinstance(value,bool):
+        if value<s.get("minimum",float("-inf")) or value>s.get("maximum",float("inf")):issues.append(field)
+    if isinstance(value,str):
+        if len(value)>s.get("maxLength",float("inf")):issues.append(field)
+        if "pattern" in s and not re.search(s["pattern"],value):issues.append(field)
+    if isinstance(value,list) and len(value)>s.get("maxItems",float("inf")):issues.append(field)
     return value
 
 
@@ -173,22 +160,4 @@ def project(base, raw, names, unavailable, partial):
     return result
 
 
-def cache(folder, work, canonical, projected, contract):
-    try:
-        evidence = snapshot(folder,canonical["editable_source"],canonical["export_artifact"])
-        evidence["edit_record.json"] = digest(folder/"edit_record.json")
-        data = dict(canonical=canonical, projected=projected, contract=contract, evidence=evidence)
-        (work/".delivery.json").write_text(json.dumps(data,ensure_ascii=False),encoding="utf-8")
-    except (OSError, ValueError, KeyError, TypeError):
-        pass
-
-
-def recover(folder, work, prior, contract):
-    try:
-        entry = json.loads((work/".delivery.json").read_text(encoding="utf-8"))
-        if (prior is not None and entry["projected"]==prior and entry["contract"]==contract
-                and same_snapshot(folder,entry["evidence"])):
-            return entry["canonical"]
-    except (OSError,KeyError,ValueError,TypeError):
-        pass
-    return None
+from _publication import resolve_contract

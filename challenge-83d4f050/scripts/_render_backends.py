@@ -415,7 +415,7 @@ def render_drawio_to_svg(drawio_path, out_svg_path, page_index=0):
     if os.name == "nt" or os.environ.get("DISPLAY") or xv:
       with _tmp("bdio_") as td:
         ts = td/"o.svg"
-        if _run(([xv,"-a",cli] if xv else [cli])+["-x","-f","svg","-o",str(ts),str(src_p)], 15.0)[0] == 0 and ts.is_file() and ts.stat().st_size > 120:
+        if _run(([xv,"-a",cli] if xv else [cli])+["-x","-p",str(page_index),"-f","svg","-o",str(ts),str(src_p)], 15.0)[0] == 0 and ts.is_file() and ts.stat().st_size > 120:
           st = ts.read_text("utf-8", "replace")
           if "<svg" in st and "<text" in st and not re.search(r"<foreignObject|<filter|paint-order|&#8203;|\u200b", st, re.I):
             out_p.write_text(st, encoding="utf-8", newline="\n"); w, h = parse_svg_dimensions(st)
@@ -434,7 +434,8 @@ def render_drawio_to_svg(drawio_path, out_svg_path, page_index=0):
         inn = (rs if rs.lstrip().startswith("<") else urllib.parse.unquote(rs)) if rs else urllib.parse.unquote(td)
         if inn and "<" in inn: ms.append(ET.fromstring(inn.encode("utf-8")))
     if not ms: return None
-    mr = ms[max(0, min(int(page_index), len(ms)-1))]
+    if type(page_index)!=int or not 0<=page_index<len(ms):return None
+    mr=ms[page_index]
   except Exception: return None
   gr = next((c for c in mr if _dlt(c.tag) == "root"), mr); cs, ord_ = {}, []
   for ch in gr:

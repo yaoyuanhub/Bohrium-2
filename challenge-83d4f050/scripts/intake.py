@@ -117,9 +117,9 @@ def _parse_contract(case,wo):
     if "completed" in uq and "complete" in uq and "completed" in ep and "complete" not in ep:uq.remove("complete")
     sts=uq
  sc=case.get("organizer_supplied_scope")
- from _delivery import keys as delivery_keys
+ from _delivery import keys as delivery_keys, resolve_contract
  keys=delivery_keys(oc,keys)
- return {"case_id":str(case.get("case_id") or wo.get("case_id") or "UNKNOWN_CASE"),"allowed_root_keys":keys,"allowed_statuses":sts,"output_contract_type":type(oc).__name__,"output_contract_raw":oc,"organizer_supplied_scope":wo.get("organizer_supplied_scope") if sc is None else sc,"declared_domain":case.get("domain")}
+ return {"output_plan":resolve_contract(case,wo),"case_id":str(case.get("case_id") or wo.get("case_id") or "UNKNOWN_CASE"),"allowed_root_keys":keys,"allowed_statuses":sts,"output_contract_type":type(oc).__name__,"output_contract_raw":oc,"organizer_supplied_scope":wo.get("organizer_supplied_scope") if sc is None else sc,"declared_domain":case.get("domain")}
 def _col_idx(ref):
  if not (m:=re.match(r"^\$?([A-Za-z]+)",(ref or "").strip())):return None
  n=0
@@ -209,11 +209,16 @@ def _prof(hdr,rows):
 def _parse_table(p,wd,rel,force_stdlib=False):
  ext=p.suffix.lower()
  if ext in (".csv",".tsv"):
-  try:rows=[r for r in csv.reader(io.StringIO(_rtxt(p),newline=""),delimiter="\t" if ext==".tsv" else ",") if any(c.strip() for c in r)]
+  try:
+   rows=[];starts=[];n=1
+   rd=csv.reader(io.StringIO(_rtxt(p),newline=""),delimiter="\t" if ext==".tsv" else ",")
+   for row in rd:
+    if any(c.strip() for c in row):rows.append(row);starts.append(n)
+    n=rd.line_num+1
   except Exception as e:return _ce(rel,e)
   if not rows:return _ce(rel,"Empty table")
   h,b,op=[c.strip() for c in rows[0]],rows[1:],_uniq(wd/"intake/tables",f"{p.stem}.json",p)
-  _wj(op,{"file":rel,"source_path":_ab(p),"headers":h,"rows":b})
+  _wj(op,{"file":rel,"source_path":_ab(p),"headers":h,"rows":b,"line_numbers":starts[1:],"source_sha256":__import__("hashlib").sha256(p.read_bytes()).hexdigest()})
   return {"file":rel,"corrupt":False,"backend":"stdlib_csv","json_path":str(op),**_prof(h,b)}
  data,unc,be,errs={},{},"",[]
  if ext==".xlsx" and openpyxl and not force_stdlib:
@@ -632,6 +637,7 @@ def run_intake(input_dir,out_path,render_pages_dir=None,max_pages=8,explicit_ocr
  wm=" ".join(str(it.get("mode") or "").lower() for it in witems)
  was={str(it.get("action") or "").strip().lower() for it in witems}
  wedit=any(t in wm for t in "edit revise modify update patch fix".split()) or bool(was&set("edit revise modify update patch".split()))
+ wedit=wedit or bool(re.search(r"原位修改|保留原图|仅修改|局部修改|修改原图|edit in place|preserve the original",task,re.I))
  wcreate=not wedit and (any(t in wm for t in "create new scratch generate".split()) or bool(was&set("create new generate".split())))
  hws,hwd=any(it.get(k) for it in witems for k in _SVG_K),any(it.get(k) for it in witems for k in _DIO_K)
  scratch=any(not re.search(r"\b(?:do\s+not|don't|never|not|avoid)\s*$",task[max(0,m.start()-20):m.start()].lower()) for m in re.finditer(r"\b(?:create|build|draw|redraw|generate)\b[^.\n]{0,40}\bfrom\s+scratch\b",task,re.I)) or bool(re.search(r"(?<!不)(?<!勿)(?:从头绘制|从零绘制|重新绘制)",task))
@@ -639,8 +645,8 @@ def run_intake(input_dir,out_path,render_pages_dir=None,max_pages=8,explicit_ocr
  ht_l=htxt.lower()
  svg_ref=any(Path(s["file"]).name.lower() in ht_l or s["file"].lower() in ht_l for s in us)
  if usable==0 and (hws or hwd or corrupt or missing or (not task.strip() and not wo)):mode="BLOCKED_MISSING_INPUT"
- elif ud and (hwd or "drawio" in wm or (wedit and not us) or (_EDIO_RE.search(task) and not scratch and not wcreate)):mode="EDIT_EXISTING_DRAWIO"
- elif us and (not up or svg_ref) and (hws or wedit or (_ESVG_RE.search(task) and not scratch and not wcreate)):mode="EDIT_EXISTING_SVG"
+ elif ud and ((hwd and not wcreate) or "drawio" in wm or (wedit and not us) or (_EDIO_RE.search(task) and not scratch and not wcreate)):mode="EDIT_EXISTING_DRAWIO"
+ elif us and (wedit or (hws and not wcreate) or (_ESVG_RE.search(task) and not scratch and not wcreate)):mode="EDIT_EXISTING_SVG"
  else:mode="CREATE_FROM_SOURCE"
  dd,env=str(contract.get("declared_domain") or "").strip(),_probe_env(inp)
  summary={"skill_dir":str(SKILL_DIR),"python_exe":sys.executable,"input_dir":str(inp),"case_json_path":str(cjp) if cjp.is_file() else None,"summary_path":str(outp),"render_pages_dir":str(rdir),"elapsed_s":round(_now()-t0,2),"recommended_mode":mode,"has_partial_issues":bool(missing or corrupt),"domain_label_mismatch":bool(dd and not re.search(r"bio|med|cell|path|gene|immun|onco|mol|life|physio|neuro|chem|sci",dd,re.I) and len(SCI_RE.findall("\n".join(corpus)))>=4),"contract":contract,"output_contract":case.get("output_contract"),"organizer_supplied_scope":contract["organizer_supplied_scope"],"workorder_path":wo_rel,"workorder":wo,"task_md_chars":len(task),"task_md_preview":task[:500],"figure_hints":hints,"missing_declared_files":missing,"corrupt_files":corrupt,"material_counts":{"pdfs":len(pdfs),"tables":len(tables),"svgs":len(svgs),"drawios":len(dios),"docs":len(docs),"json":len(jfs),"images":len(imgs),"other":len(other),"usable_total":usable},"pdfs":[{k:v for k,v in x.items() if k!="sample_text"} for x in pdfs],"tables":tables,"svgs":svgs,"drawios":dios,"docs":docs,"json_files":jfs,"images":imgs,"other_files":other,"environment":env}
@@ -655,6 +661,7 @@ def format_stdout(s):
   ls.append("WORKORDER: "+" | ".join(wb)[:340])
  if s["missing_declared_files"]:ls.append(f"MISSING={s['missing_declared_files']}")
  if s["corrupt_files"]:ls.append(f"CORRUPT={s['corrupt_files'][:4]}")
+ ls.append("OUTPUT_PLAN="+json.dumps(c["output_plan"],ensure_ascii=False))
  if s["recommended_mode"]=="BLOCKED_MISSING_INPUT":
   q=lambda x:f'"{x}"' if " " in str(x) else str(x)
   sd=str(s.get("skill_dir") or SKILL_DIR).rstrip("/\\")

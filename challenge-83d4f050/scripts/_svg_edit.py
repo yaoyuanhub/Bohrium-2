@@ -242,14 +242,20 @@ def edit_drawio(src_path, out_path, edits, record_path=None):
     return None, None
   pgs = [(None, "Page-1", root, False)] if _ln(root.tag) == "mxGraphModel" else [(d, d.get("name") or f"P{i+1}", *_dec(d)) for i, d in enumerate(root.findall(".//diagram"))]
   if not pgs: raise ValueError(f"No diagram in {sp}")
+  touched=set()
   ocnt = sum(sum(1 for c in (m if m.find("root") is None else m.find("root")) if _ln(c.tag) in ("mxCell", "object", "UserObject")) for _, _, m, _ in pgs)
   app, skp, add, rem, mods, seq = [], [], [], [], set(), 1
   for i, ed in enumerate(edits):
     act, ps, cid = str(ed.get("op", "")).lower(), ed.get("page"), str(ed.get("id", ""))
-    m_ = (pgs[ps] if isinstance(ps, int) and 0 <= ps < len(pgs) else next((p for p in pgs if ps is not None and p[1] == str(ps)), pgs[0]))[2]
+    from _patches import page_number
+    try:ix=page_number(pgs,ps)
+    except ValueError:
+      skp.append(dict(i=i,op=act,id=cid,reason="missing/ambiguous page"));continue
+    m_=pgs[ix][2]
     gr = m_ if (r_ := m_.find("root")) is None else r_
     lbl = str(ed.get("label", ed.get("value", "")))
     if act in ("add_cell", "add_edge"):
+      touched.add(ix)
       while not cid or _df(gr, cid)[0] is not None: cid, seq = f"edit-{act[4:]}-{seq}", seq + 1
       if act == "add_cell":
         c = _ET.SubElement(gr, "mxCell", id=cid, value=lbl, style=str(ed.get("style") or "rounded=1;whiteSpace=wrap;html=1;"), vertex="1", parent=str(ed.get("parent") or "1"))
@@ -260,12 +266,19 @@ def edit_drawio(src_path, out_path, edits, record_path=None):
         if ed.get("waypoints"):
           ar = _ET.SubElement(gm, "Array", **{"as": "points"})
           for x_, y_ in ed["waypoints"]: _ET.SubElement(ar, "mxPoint", x=str(x_), y=str(y_))
-      add.append(cid); app.append({"op": act, "id": cid}); continue
+      add.append(cid); app.append({"op": act, "id": cid,"page_index":ix}); continue
     w, c = _df(gr, cid)
     if c is None or act not in ("set_label", "set_style", "set_geometry", "remove_cell"):
       skp.append({"i": i, "op": act, "id": cid}); continue
+    if sum(cid in (q.get("id"),q.find("mxCell").get("id") if q.find("mxCell") is not None else None) for q in gr)!=1:
+      skp.append(dict(i=i,id=cid,reason="ambiguous cell"));continue
     if act == "set_label":
-      (w.set("label", lbl) if _ln(w.tag) in ("object", "UserObject") else c.set("value", lbl)); mods.add(cid)
+      old=w.get("label",c.get("value",""))
+      if old!=ed.get("before",old) or old==lbl:
+        skp.append(dict(i=i,id=cid,reason="old label mismatch/no change"));continue
+    touched.add(ix)
+    if act == "set_label":
+      (w.set("label", lbl) if _ln(w.tag) in ("object", "UserObject") else c.set("value", lbl)); mods.add(str(ix)+":"+cid)
     elif act == "set_style":
       if isinstance(ed.get("props"), dict):
         kv = dict(tk.split("=", 1) for tk in c.get("style", "").split(";") if "=" in tk)
@@ -275,17 +288,18 @@ def edit_drawio(src_path, out_path, edits, record_path=None):
           else: kv[k] = str(v)
         c.set("style", ";".join(flags + [f"{k}={v}" for k, v in kv.items()]) + ";")
       else: c.set("style", str(ed.get("style", "")))
-      mods.add(cid)
+      mods.add(str(ix)+":"+cid)
     elif act == "set_geometry":
       gm = c.find("mxGeometry")
       if gm is None: gm = _ET.SubElement(c, "mxGeometry", **{"as": "geometry"})
       for k in ("x", "y", "width", "height"):
         if ed.get(k) is not None: gm.set(k, str(ed[k]))
-      mods.add(cid)
+      mods.add(str(ix)+":"+cid)
     else:
       gr.remove(w); rem.append(cid)
-    app.append({"op": act, "id": cid})
-  for d, _, m_, comp in pgs:
+    app.append({"op": act, "id": cid,"page_index":ix})
+  for ix,(d, _, m_, comp) in enumerate(pgs):
+    if ix not in touched:continue
     if d is None: continue
     if comp:
       for ch in list(d): d.remove(ch)

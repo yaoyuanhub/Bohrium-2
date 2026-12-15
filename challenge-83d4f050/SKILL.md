@@ -3,65 +3,61 @@ name: bio-pathway-figure
 description: Build or surgically edit bio pathway figures (SVG, draw.io, 300 DPI PNG, vector PDF, edit_record.json, result.json) from papers, tables, or diagrams using 3-axis grammar, 4-channel encoding, and audit.
 ---
 
-# Bio-Pathway Figure
+# Compose an editable biological figure
 
-## Contract & Honesty
-- **Sources & Path:** `SKILL_DIR=/skills/weekly-skill` (or `Base dir` in `<skill_resources>` locally). Ground entities/PTMs/compartments/edges/values in `/input/` & `figure-workorder.json`; ignore wrong `domain`. Pass terse 2w `source_ref=` (e.g. `"p3 Fig2"`, `"quant.csv"`) on every entity/edge (or `Canvas(...,default_source_ref=...)`).
-- **Status & Outputs (`/app/output/`):** `complete` | `partial` (missing aux/fallback/conflict -- disclose via `add_conflict_callout` + `--status partial`/`exceptions`) | `blocked` (corrupt/missing primary, no fake fig). Emit `.svg` (+`.drawio`), 300 DPI `.png`, 1p `.pdf`, `edit_record.json`, `result.json` (`output_contract` keys).
-- **Text & CJK:** 1-3w labels (`sublabel` for sites/aliases); keep `case_id`, filenames, page refs, palettes, wrong domains, OCR/pipeline notes, `snake_case` off SVG/callouts (put in `exceptions`/`--decision`). Plots/CJK: `Agg`, `unicode_minus=False`, `figsize=(ew/96,eh/96)`, `Noto Sans CJK SC`/`WenQuanYi Zen Hei`/`Microsoft YaHei`/`SimHei`.
+1. Read /input/case.json, task.md, the work order and originals. From /app use the installed scripts location. Start the case clock before intake.
 
-## Workflow (7-12 Requests)
-1. **Intake (parallel):** Run `intake.py` + read `case.json`, `task.md`, `figure-workorder.json`, small `.md`/`.csv`. `MODE=BLOCKED_MISSING_INPUT` -> run `BLOCKED_CMD` and stop.
-2. **Inspect:** Read `FULL_TEXT`/`KEY_SECTIONS`/`TABLES`/`PDF_PAGES` from stdout (read `work/intake_summary.json` if `[TRUNC`); `read_image` key `work/pdf_pages/*.png`.
-3. **Build:** Write `work/build_figure.py` (~80-150 LOC, zone header) in 1 write via Quick-Card (no raw XML/`plan.txt`). **NEVER** `ls`/`glob` `SKILL_DIR` or read/grep `scripts/*.py`, `palettes_and_motifs.json`, `--help` via `read`/`grep`/`pwsh`/`bash` unless a call errors (`add_*` ignore `**_extra`).
-4. **Checkpoint:** ALWAYS `python -B` (never bare `python`). Run `audit_export.py --mode checkpoint --run-script work/build_figure.py ...` (**NEVER** standalone `build_figure.py`, `probe*.py`, `crop_*.png`, `verify_*.py` -- it audits DOM/defs/fonts/`edit_probe`/PDF/diff/badges; standalone `.drawio` renders PNG/PDF).
-5. **Verify & Seal:** View `PREVIEW_PNG` once. Clean -> `SEAL_CMD` (`<1s`); else 1 batched fix + `POLISH_CMD`/`REPAIR_CMD`, then seal. **STOP** on `[FINAL_LOCKED_STOP_NOW]` (**NEVER** read/edit `output/result.json` or re-run `audit_export`).
-
-For an existing SVG, match a unique original label, then call se.set_text on the full text element for a single-line correction. It keeps mixed inline styles. If a boundary is ambiguous, inspect and edit the specific spans. Save to a separate path and pass --edit-log with --diff-source. Check unaffected labels and styles in the preview.
-
-Read case.json first. Always pass --case-json and --intake on export. Provide custom scientific fields from actual evidence via --extra-json before checkpoint. A [CONTRACT] warning names unresolved fields. Fix once where evidence permits, otherwise describe the limit. Keep real status and case_id. Respect 64 requests, 900 seconds and 16384 tokens per response including reasoning.
-
-## Grammar
-- **3-Axis & Reactions:** *polarity* (marker+color) x *directness* (solid/dashed/dotted) x *PTM/LOF* (`ptm`,`lof`); unresolved=`unspecified`. `conversion`=substrate->product only; enzymes via `add_catalysis_to_edge`; cofactors via `add_cofactor_arc(eid,sub,prod)` (`""` for 1-sided).
-- **Membranes & Layout:** Transporters/ectoenzymes ON membrane (`add_receptor`); solutes *through* transporters; `antibody_y` -> cognate antigen only. Align dual-state rows; merge synonyms; italicize genes (`kind="gene"`); WT polarity on `lof=True`. Use `layout_grid`, `distribute_row`/`col`, `place_ring_enzymes`.
-- **4-Channel & Auto:** `log2fc=` (zero-centered `RdBu_r`, `quant_vlim=`), `weight=` (node size/edge width), `significance=` (stars/badge), `is_na=True` (hatch, not `0`). `compartment=None` auto-infers from enclosing organelle/cell/compartment/membrane. `add_auto_legend(y=None)` grows height; `add_diverging_bar_panel` auto-nests; `add_conflict_callout` for real conflicts only.
-
-## Inline API Quick-Card
-```python
-import sys;sys.path.insert(0,"/skills/weekly-skill/scripts");import bio_canvas as bc,_svg_edit as se
-# intake: python -B /skills/weekly-skill/scripts/intake.py --input-dir /input --out work/intake_summary.json --render-pages-dir work/pdf_pages
-g=bc.layout_grid(x,y,w,h,cols,rows,pad_x=16,pad_y=16);fl,tx=bc.map_rdbu_r(val,vlim=3.5)#[r][c]=(cx,cy,cw,ch)
-xs=bc.distribute_row(ix,y,iw,n);ys=bc.distribute_col(x,iy,ih,n)
-c=bc.Canvas(width=1320,height=840,title="",subtitle="",case_id="",quant_vlim=3.5,quant_label="log2FC",lang="en",default_source_ref=None)
-r=c.add_panel(pid,title,x,y,w,h,letter=None)#->(ix,iy,iw,ih)
-r=c.add_compartment(cid,label,x,y,w,h,kind="cytosol",dashed=False)#extracellular|cytosol|nucleus|er|golgi|vesicle|lysosome
-c.add_membrane(mid,x1,y1,x2,y2,thickness=20,label=None,style="bilayer")
-r=c.add_cell(cid,label,x,y,w,h,kind="t_cell",membrane_thickness=11,row_label=None)
-r=c.add_organelle(oid,label,x,y,w,h,kind="mitochondrion")#nucleus|er|golgi|vesicle
-c.add_receptor(rid,label,cx,cy,w=130,h=46,orientation="h",archetype="dimer",sublabel=None,log2fc=None,is_na=False,lof=False,ptm=None,compartment=None,source_ref=None)
-#h|v; single_pass|dimer|channel|gpcr|peripheral|antibody_y
-c.add_node(nid,label,cx,cy,w=136,h=48,kind="protein",shape=None,sublabel=None,log2fc=None,is_na=False,lof=False,ptm=None,ptm_pos="ne",conflict=False,italic=None,auto_size=True,compartment=None,species="human",weight=None,significance=None,source_ref=None)
-#protein|receptor|kinase|enzyme|phosphatase|tf|gene|complex|metabolite|drug|cytokine|process|cell
-c.add_dna_tss(did,gene_label,cx,cy,w=170,motif=None,log2fc=None,is_na=False,compartment=None,species="human",source_ref=None)
-c.add_domain_bar(bid,protein_label,x,y,w,length_aa,domains,sites=None,h=30,source_ref=None)#(s,e,lbl,col);(pos,lbl,col)
-nids,eids=c.add_cycle_nodes(prefix,items,cx,cy,rx,ry,start_deg=-90,clockwise=1,auto_edges=1,edge_polarity="conversion",compartment=None)
-c.place_ring_enzymes(eids,specs,offset=76,compartment=None)# [{id,label,log2fc?,source_ref?}]|(i,dict)
-eid,mid=c.add_edge(src,dst,polarity="activation",directness="direct",label=None,ptm=None,style="auto",port_src="auto",port_dst="auto",via=None,curve=0,weight=None,source_ref=None,eid=None)
-#activation|inhibition|catalysis|conversion|reversible|binding|recruitment|translocation|cleavage|unspecified
-#direct|indirect|hypothetical; auto|straight|ortho|curve; auto|n|s|e|w
-c.add_catalysis_to_edge(enz_id,edge_id,label=None,polarity="catalysis",style="curve",curve=0,source_ref=None)#pointer only; place enz at real cx,cy
-c.add_cofactor_arc(edge_id,sub_lbl,prod_lbl,side="auto",radius=26)# "" for 1-sided
-c.add_text_note(text,x,y,w=None,fs=11,color="#334155",bold=0,italic=0,align="start",bg=None,border=None)
-c.add_conflict_callout(x,y,w,items,title="Notes & Data Conflicts")
-c.add_diverging_bar_panel(x,y,w,h,items,title,metric_label="NES",vlim=None,letter=None,show_balance=1,summary_bullets=None)
-c.add_matplotlib_panel(fig,x,y,w,h,panel_id="mpl",letter=None,title=None)
-c.add_auto_legend(x=24,y=None,w=None,lang=None,extra_items=None,show_italic_rule=1)
-c.add_decision("...");c.save("work/fig.svg","work/manifest.json")
-t,r=se.load_svg(p);el=se.find_by_id(r,"id");els=se.find_text(r,"q")
-se.set_text(el,"t");se.set_attr(el,stroke="#B91C1C");se.set_style_prop(el,"fill","#FFF")
-se.ensure_marker(r,mid,kind);se.set_edge_marker(r,el,marker_end=mid,stroke="#B91C1C")
-se.add_ptm_badge(r,par,bid,"P",x,y,avoid_borders=[y1,y2]);se.save_svg_and_diff(t,orig,out,rec,notes)
-se.edit_drawio(src,out,edits,rec)#set_label(id,label)|set_style(id,props|style)|set_geometry(id,x,y,width,height)|add_cell(id,label,x,y,w,h)|add_edge(id,source,target)|remove_cell(id)
-# export: python -B /skills/weekly-skill/scripts/audit_export.py --mode checkpoint|fast|final|blocked --svg work/fig.svg --out-dir /app/output [--run-script f --manifest m --intake i --diff-source s --edited-drawio d --status partial --preview-checked --decision d --uncertainty u --confirm-item c --extra-json x]
+```sh
+S=/skills/weekly-skill/scripts
+python -B "$S/intake.py" --input-dir /input --out work/intake_summary.json
 ```
-Refs: `references/{layout_recipes,bio_visual_grammar}.md`, `examples/*.md`.
+
+2. Preserve an existing source if asked to edit. A reference image alone does not require editing. For new work pick the reading question and encode the supported facts once. Save work/build_figure.py. Use observations for measured comparisons with real controls and time points. Keep negative results. Assign main_path only for a supported chain. A pure mechanism needs no observations. For comparisons alone use view="matrix" or, for comparable individual numbers, view="dots". Use Canvas directly for specified chart types or constrained diagrams.
+
+Fictional example only. Here task.md line 1 reports A binding B, direct inhibition of P by A, indirect positive regulation of R by P and two comparisons. Replace every example fact from the actual material.
+
+```python
+from pathlib import Path
+import json,sys
+sys.path.insert(0,"/skills/weekly-skill/scripts")
+from compose import compose
+w=Path(__file__).resolve().parent
+info=json.loads((w/"intake_summary.json").read_bytes())
+ref="task.md#L1"
+scene=dict(title="Effect of combined treatment on two readouts",case_id=info["contract"]["case_id"],
+ nodes=[dict(id="a",label="A",kind="protein",ref=ref),
+        dict(id="b",label="B",kind="protein",ref=ref),
+        dict(id="r",label="Readout R",ref=ref)],
+ events=[dict(id="p",label="Process P",ref=ref,
+        modifiers=[dict(id="a",eid="block",kind="inhibition",directness="direct",support="observed",req_id="mechanism")],
+        outputs=[dict(id="r",eid="effect",kind="activation",directness="indirect",support="observed")])],
+ relations=[dict(id="pair",src="a",dst="b",kind="binding",ref=ref,directness="direct",support="observed")],
+ main_path=["block","effect"],
+ observations=[dict(id="one",target="r",context="A + B",baseline="B alone",measure="R",result="Lower",ref=ref,req_id="primary"),
+               dict(id="two",target="p",context="A + B",baseline="B alone",measure="Second readout of P",result="No significant difference",ref=ref,req_id="control")],
+ requirements=dict(mechanism=dict(description="A inhibits the process",expect=dict(src="a",dst="p",kind="inhibition",ref=ref)),
+                   primary=dict(description="R response",expect=dict(target="r",baseline="B alone",result="Lower",ref=ref)),
+                   control=dict(description="Second readout",expect=dict(target="p",baseline="B alone",result="No significant difference",ref=ref))))
+
+compose(scene).save(w/"fig.svg",w/"manifest.json")
+```
+
+3. Build and export the selected layout once.
+
+```sh
+python -B "$S/audit_export.py" --work work --out /app/output --intake work/intake_summary.json --run-script work/build_figure.py --svg work/fig.svg --manifest work/manifest.json --mode checkpoint
+```
+
+For edits use compose(dict(action="edit",patches=changes),dict(original=source,output=w/"fig.svg",log=w/"changes.json")). Replace the manifest option with --diff-source /input/original.svg --edit-log work/changes.json and use the native suffix throughout. See examples/edit_and_partial_example.md. Preserve names, formats, structure and locked geometry. A required partial result needs --status partial and --exception with the specific limitation.
+
+## Scientific choices
+
+Read original pages, captions and adjacent controls. Keep every required object, counterexample and negative finding. Keep source locators such as paper.pdf#p4 in ref. Distinguish evidence from inference and observed outcomes from molecular action. For associations use association, for transport use translocation. Use directness="indirect" or "hypothetical" when appropriate. Never turn lack of evidence into absence. Keep entity stable across instances with different id. A numeric change cannot establish polarity.
+
+Use relative stage only when order matters. Use focus for a supported conclusion. See references/composition.md for conditions, events and measurements. For unsupported spatial constraints use explicit Canvas placement. Keep data in bind_table and Scale until marks are drawn. Check exact units and thresholds.
+
+## Review and stop
+
+Check actual editable source, labels, endpoints, colors, layer order, conditions, native target page, contract JSON, exceptions, PNG and PDF. Inspect PREVIEW_PNG against originals and the actual order. Check fonts before moving clipped text. Repair affected objects once with the printed repair or polish command. Use --invalidate-previous if the prior content is known wrong. On exit 3 inspect the retained or blocked version. Seal only the preview actually inspected using the printed SEAL_CMD. Use --mode blocked with a reason for missing essential input.
+
+Stay offline. Use one output writer and isolated work per case. Target a first checkpoint by 600 s, prioritize delivery with 180 s left and skip optional exploration at 48 requests. Respect stricter limits and never exceed 64 requests, 900 seconds or 16,384 tokens per response including reasoning.
