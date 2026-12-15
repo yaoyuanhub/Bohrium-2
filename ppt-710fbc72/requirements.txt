@@ -1,0 +1,3 @@
+# Recommended for PDF evidence, rendered contrast and image handling.
+PyMuPDF>=1.23,<2
+Pillow>=10,<13
