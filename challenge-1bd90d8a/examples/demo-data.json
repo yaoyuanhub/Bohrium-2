@@ -1,0 +1,88 @@
+{
+  "case_id": "lesson",
+  "sources": [
+    {
+      "kind": "table",
+      "path": "synthetic://teaching",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source_id": "S"
+    }
+  ],
+  "tables": [
+    {
+      "columns": [
+        {
+          "label": "tile",
+          "name": "tile",
+          "source_column": "A",
+          "unit": "unitless"
+        },
+        {
+          "label": "alpha",
+          "name": "alpha",
+          "source_column": "B",
+          "unit": "mm"
+        },
+        {
+          "label": "alpha_se",
+          "name": "alpha_se",
+          "source_column": "C",
+          "unit": "mm"
+        }
+      ],
+      "locator": "records",
+      "rows": [
+        {
+          "cells": {
+            "alpha": {
+              "raw": "1.80",
+              "status": "present",
+              "unit": "mm",
+              "value": 1.8
+            },
+            "alpha_se": {
+              "raw": "0.00",
+              "status": "present",
+              "unit": "mm",
+              "value": 0.0
+            },
+            "tile": {
+              "raw": "North",
+              "status": "present",
+              "unit": "unitless",
+              "value": "North"
+            }
+          },
+          "row_id": "R1",
+          "source_row": "1"
+        },
+        {
+          "cells": {
+            "alpha": {
+              "raw": "3.20",
+              "status": "present",
+              "unit": "mm",
+              "value": 3.2
+            },
+            "alpha_se": {
+              "raw": "0.15",
+              "status": "present",
+              "unit": "mm",
+              "value": 0.15
+            },
+            "tile": {
+              "raw": "South",
+              "status": "present",
+              "unit": "unitless",
+              "value": "South"
+            }
+          },
+          "row_id": "R2",
+          "source_row": "2"
+        }
+      ],
+      "source_id": "S",
+      "table_id": "T"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "case_id": "fictional-optics",
+  "tables": [
+    {
+      "table_id": "obs",
+      "path": "examples/readings.csv",
+      "locator": "Synthetic optical measurements",
+      "rows": "all",
+      "columns": [
+        {
+          "name": "hour",
+          "source_column": "A",
+          "header": "hour",
+          "label": "hour",
+          "unit": "h",
+          "type": "number"
+        },
+        {
+          "name": "reference",
+          "source_column": "B",
+          "header": "reference",
+          "label": "reference",
+          "unit": "mV",
+          "type": "number"
+        },
+        {
+          "name": "exposed",
+          "source_column": "C",
+          "header": "exposed",
+          "label": "exposed",
+          "unit": "mV",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "table_id": "visits",
+      "path": "examples/visits.csv",
+      "locator": "Synthetic reference schedule only",
+      "rows": "all",
+      "columns": [
+        {
+          "name": "hour",
+          "source_column": "A",
+          "header": "hour",
+          "label": "hour",
+          "unit": "h",
+          "type": "number"
+        }
+      ]
+    }
+  ]
+}

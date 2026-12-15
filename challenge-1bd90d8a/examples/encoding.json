@@ -1,0 +1,104 @@
+{
+  "x": {
+    "type": "linear",
+    "domain": [
+      0,
+      8
+    ],
+    "range": [
+      96,
+      704
+    ],
+    "label": "Time (h)",
+    "unit": "h",
+    "source_locators": [
+      {
+        "source_id": "src_obs",
+        "locator": "Time (h)"
+      }
+    ]
+  },
+  "y": {
+    "type": "linear",
+    "domain": [
+      0,
+      8
+    ],
+    "range": [
+      400,
+      105
+    ],
+    "label": "Signal (mV)",
+    "unit": "mV",
+    "source_locators": [
+      {
+        "source_id": "src_obs",
+        "locator": "Signal (mV)"
+      }
+    ]
+  },
+  "series": [
+    {
+      "series_id": "reference",
+      "table_id": "obs",
+      "row_ids": "all",
+      "mark_type": "line",
+      "x_field": "hour",
+      "y_field": "reference",
+      "label": "Reference",
+      "style": {
+        "color": "#135C68",
+        "symbol": "circle",
+        "line_dash": "solid"
+      },
+      "sampling": {
+        "schedule": {
+          "table_id": "visits",
+          "row_ids": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5",
+            "r6"
+          ],
+          "field": "hour"
+        }
+      },
+      "source_locators": [
+        {
+          "source_id": "src_obs",
+          "locator": "readings.csv column reference"
+        }
+      ]
+    },
+    {
+      "series_id": "exposed",
+      "table_id": "obs",
+      "row_ids": "all",
+      "mark_type": "line",
+      "x_field": "hour",
+      "y_field": "exposed",
+      "label": "Exposed",
+      "style": {
+        "color": "#A63C1F",
+        "symbol": "diamond",
+        "line_dash": "6 3"
+      },
+      "sampling": {},
+      "source_locators": [
+        {
+          "source_id": "src_obs",
+          "locator": "readings.csv column exposed"
+        }
+      ]
+    }
+  ],
+  "style": {
+    "width": 800,
+    "height": 480,
+    "font_size": 14,
+    "title": "Optical signal by exposure (gaps indicate missing readings)"
+  },
+  "uncertainties": []
+}

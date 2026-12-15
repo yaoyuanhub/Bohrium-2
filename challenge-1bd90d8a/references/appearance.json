@@ -1,0 +1,101 @@
+{
+  "presentation_color": {
+    "background": "#FFFFFF",
+    "font_family": "Arial, Helvetica, Noto Sans, sans-serif",
+    "legend_visible": true,
+    "pt": {
+      "axis_stroke_width": 1.5,
+      "error_cap_width": 8,
+      "error_stroke_width": 1.5,
+      "font_size": 18
+    },
+    "series": [
+      {
+        "color": "#0072B2",
+        "line_dash": "solid",
+        "symbol": "circle"
+      },
+      {
+        "color": "#D55E00",
+        "line_dash": "6 2",
+        "symbol": "square"
+      },
+      {
+        "color": "#009E73",
+        "line_dash": "2 2",
+        "symbol": "triangle"
+      },
+      {
+        "color": "#CC79A7",
+        "line_dash": "8 2 2 2",
+        "symbol": "diamond"
+      }
+    ]
+  },
+  "vector_color": {
+    "background": "#FFFFFF",
+    "font_family": "Arial, Helvetica, DejaVu Sans, sans-serif",
+    "legend_visible": true,
+    "pt": {
+      "axis_stroke_width": 0.75,
+      "error_cap_width": 4,
+      "error_stroke_width": 0.75,
+      "font_size": 8
+    },
+    "series": [
+      {
+        "color": "#2166AC",
+        "line_dash": "solid",
+        "symbol": "circle"
+      },
+      {
+        "color": "#B2182B",
+        "line_dash": "6 2",
+        "symbol": "square"
+      },
+      {
+        "color": "#1B7837",
+        "line_dash": "2 2",
+        "symbol": "triangle"
+      },
+      {
+        "color": "#762A83",
+        "line_dash": "8 2 2 2",
+        "symbol": "diamond"
+      }
+    ]
+  },
+  "vector_mono": {
+    "background": "#FFFFFF",
+    "font_family": "Arial, Helvetica, DejaVu Sans, sans-serif",
+    "legend_visible": true,
+    "pt": {
+      "axis_stroke_width": 0.75,
+      "error_cap_width": 4,
+      "error_stroke_width": 0.75,
+      "font_size": 8
+    },
+    "series": [
+      {
+        "color": "#000000",
+        "line_dash": "solid",
+        "symbol": "circle"
+      },
+      {
+        "color": "#666666",
+        "line_dash": "6 2",
+        "symbol": "square"
+      },
+      {
+        "color": "#999999",
+        "line_dash": "2 2",
+        "symbol": "triangle"
+      },
+      {
+        "color": "#CCCCCC",
+        "line_dash": "8 2 2 2",
+        "symbol": "diamond"
+      }
+    ]
+  }
+}
