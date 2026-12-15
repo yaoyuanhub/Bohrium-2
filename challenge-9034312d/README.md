@@ -1,28 +1,37 @@
-# Editable, source-linked diagrams
+# Apparatus and workflow drawing 1.0
 
-Use Python 3.10+ with Pillow and PyMuPDF. An available Inkscape or CairoSVG renderer may be used first; PDF inspection then uses PyMuPDF or pypdf. Layout and SVG creation run locally with the standard library. Run the fictional calibration example from this directory:
+Install this directory at /skills/weekly-skill. Python 3.10+ and Matplotlib 3.8+ are required. In an environment allowing installation run `python -m pip install "matplotlib>=3.8"`. No network is needed at runtime. Use a separate writable work directory and an available native vector editor or local vector tools for spatial drawings and edits. Check that viewers and export fonts support your labels.
 
-```sh
-python figure.py example.json demo
-python figure.py example.json review --audit-svg demo/figure.svg
-```
+## Interface
 
-A successful first command writes editable `figure.svg`, `figure-model.json` with the original input bytes, `figure.pdf`, `figure.png` and `figure-audit.json`. The second reads back the actual SVG and writes `review/readback.json`. It checks this renderer's SVG structure and uses regenerated model geometry as the expectation. A manually rearranged drawing needs visual review and an updated model or edit record.
+Run `python figure.py MODEL DESTINATION` from this directory or use the absolute script path from your work directory. Both arguments are paths. DESTINATION is a directory. Use -h for help. No other settings are needed.
 
-## Input
+Read the brief and source files before preparing a UTF-8 JSON object. Include title (absent gives Scientific figure, empty stays empty), nodes (1–36), and edges (omission means [], null is invalid). Divide larger routes manually, recording inter-panel links.
+* Each node needs a unique truthy id (prefer a stable nonempty string), visible label and source such as file, revision, page and panel. Optional group controls sorting, fill and caption. Only exact shape "square" makes square corners. Optional order sorts as text within a group, so 10 precedes 2. Missing group and order use empty strings, explicit null displays as None. Ties use original IDs.
+* Each edge needs from and to matching IDs, a kind and its own source. Optional label goes in the key. Use direction supported by actual inputs and outputs. Line number n identifies edges[n-1]. A false label omits the parenthesis. Retain port evidence, roles, units, version, row and column references and open questions in extra fields or permitted records. Extra coordinates and port hints cannot position objects. A truthy locator alone proves nothing.
+* All edges including undirected marks and repeats contribute from → to to layout. Strongly connected components occupy a common column. Longest prerequisite depth starts at zero. No obstacle avoidance. Reversing even a physical edge can swap columns. Input order controls numbering, same-column offset and bend parity. Loops, shortcuts and parallel edges may be hidden. Inspect the actual exports.
 
-| Field | Meaning |
-|---|---|
-| `title` | Visible title |
-| `nodes` | One to 36 nodes per panel. Each needs a unique string `id`, a visible `label`, and a `source` locator such as a filename, PDF page and panel. Optional `group` selects a fill with a legend key; `shape: square` selects square corners; `order` sets within-layer priority. |
-| `edges` | Each relationship needs `from`, `to`, `kind` and `source`. Optional `label` records medium, condition or other annotation in the numbered key. `from_side` and `to_side` accept left, right, top or bottom to constrain diagram geometry. |
+|kind (case sensitive)|color|mark|
+|---|---|---|
+|activation|#25745c|solid triangle arrow|
+|inhibition|#ad454b|solid bracket|
+|transport|#257ba3|solid triangle arrow|
+|physical|#555f6a|solid undirected|
+|signal|#8d5d23|solid triangle arrow|
+|dependency or sequence|#586971|solid triangle arrow|
+|association|#747b82|dashed undirected|
+|hypothesis|#555f6a|dashed triangle arrow|
+|other truthy name|#555f6a|solid triangle arrow with original name in key|
 
-Use `activation`, `transport`, `signal`, `dependency` or `sequence` for documented directional relationships; `inhibition` uses a terminal bar. `physical` denotes a physical connection. `association` denotes an established association. Other nonempty kinds retain their own text in the key and carry no directional symbol. If evidence does not establish any relationship, leave it out and report the uncertainty. A side specifies a drawing attachment, not a named scientific port. Labels and source locators come from the work order. The skill does not independently read the source behind a locator.
+Only use sourced relations. A dashed association gives no causal direction. The fixed 2.35 × 0.90 boxes use a 22-character wrap and 12 pt labels (10 from 38 characters). Group color uses the first SHA-256 byte modulo five, with possible collisions. W=max(10,3.4 columns+1.6), H=max(4.2,1.55 largest column+2.3) inches at 180 dpi before tight cropping with 0.12 inch padding. PNG uses 240 dpi. Agg tries Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, SimHei, then WenQuanYi Zen Hei, else current default. Watch for glyph warnings, math parsing, clipping and collisions. Check actual dimensions. Meet different contract specifications separately and record how.
 
-## Layout and audit
+## Synthetic installation example only
 
-Directed cycles share a layer. The renderer orders nodes within layers using neighboring ranks, sizes the boxes from the labels, and searches an obstacle-expanded orthogonal visibility graph. Search costs incorporate length, bends and existing line usage. Loops, return legs and parallel relations get separate boundary attachments. These choices produce a schematic; dimensions and spatial positions of a physical device require source-specific geometry. Congested drawings may still have line crossings or overlapping runs. Inspect them at the delivery size and split panels where appropriate.
+From this directory run `python figure.py example.json demo`. Illustrative stdout:
+`{"status": "rendered", "output": "demo", "nodes": 3, "edges": 2}`
 
-Editable node, edge and label groups have stable IDs for a fixed input order. SVG readback checks the actual box boundaries, polylines and terminal geometry; each relation is tied to its originating evidence. The machine-readable audit lists positions, paths, source locators, export status and file hashes. It covers generated geometry; scientific correctness, font substitution and visual readability need source and preview inspection. An invalid model fails with exit code 2. Partial render or failed geometric audit returns 1 and records the available evidence. Use a separate output directory per version.
+The fictional tile log is invented solely for this example. The command writes figure.svg (editable text and paths), figure.pdf and figure.png in order, then figure-model.json (input bytes and copyable metadata, skipped for same resolved path), then figure-audit.json (counts, nominal lower-left positions, unwrapped legend, original byte SHA-256 and node source_locators). Edge evidence stays in the model. Audit records calculations only. Check direction, symbols and joins against sources in all formats. Keep the initial model. Copy demo/figure-model.json to revision.json, update a supported dependency and locator, then run `python figure.py revision.json revised`. Compare both previews. In an SVG editor select text with the text tool or a path within a group using the node tool. Save a separate native revision and export again. Object IDs need not match model IDs. External edits do not update JSON, PDF or PNG.
 
-The layer-ordering heuristic draws on [Gansner et al. (1993)](https://graphviz.org/documentation/TSE93.pdf). The rectangle-obstacle and bend-aware search draws on [Wybrow, Marriott and Stuckey](https://users.monash.edu/~mwybrow/papers/wybrow-gd-2009.pdf).
+Help exits 0, usage errors 2. Read, validation, type and export exceptions normally exit 1 with stderr. Node count, IDs, labels and sources precede per-edge endpoint and kind/source checks. Whitespace is not stripped. Mixed ID types may fail sorting. Use fresh folders. An error can leave partial files alongside stale ones. Compare hashes, timestamps and content before recovery. Fix the cause, regenerate affected exports, inspect again and report gaps. The operator writes the case-specific result and change record.
+
+Original implementation of the supplied route specification using Tarjan SCC and Matplotlib primitives. Entry text supplied by the task author. No bundled fonts, libraries or external artwork. Python uses the PSF license and Matplotlib its own PSF-based license. Check local font embedding rights and rights to any source art before distribution.

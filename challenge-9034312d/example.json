@@ -1,12 +1,12 @@
 {
-  "title": "Fictional calibration review",
+  "title": "Synthetic tile inspection",
   "nodes": [
-    {"id": "prepare", "label": "Prepare a reference tile", "group": "Preparation", "source": "Fictional calibration brief, §1"},
-    {"id": "scan", "label": "Scan reference tile", "group": "Measurement", "source": "Fictional calibration brief, §2"},
-    {"id": "verify", "label": "Verify calibration", "group": "Review", "source": "Fictional calibration brief, §3"}
+    {"id":"t","label":"Index tiles","group":"Intake","shape":"square","source":"Fictional log §1"},
+    {"id":"p","label":"Read pitch","group":"Gauge","source":"Fictional log §2"},
+    {"id":"r","label":"File report","group":"Archive","source":"Fictional log §3"}
   ],
-  "edges": [
-    {"from": "prepare", "to": "scan", "kind": "sequence", "source": "Fictional calibration brief, §2"},
-    {"from": "scan", "to": "verify", "kind": "sequence", "source": "Fictional calibration brief, §3"}
+  "edges":[
+    {"from":"t","to":"p","kind":"dependency","source":"Fictional log §2"},
+    {"from":"p","to":"r","kind":"sequence","source":"Fictional log §3"}
   ]
 }
