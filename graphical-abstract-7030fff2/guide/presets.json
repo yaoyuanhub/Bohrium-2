@@ -1,0 +1,58 @@
+{
+  "elsevier_ga": {
+    "width": 180.0,
+    "max_height": 135.0,
+    "font": 6.0,
+    "stroke": 0.35,
+    "dpi": 300.0
+  },
+  "acs_toc": {
+    "width": 165.0,
+    "max_height": 95.0,
+    "font": 5.5,
+    "stroke": 0.35,
+    "dpi": 300.0
+  },
+  "cell_ga": {
+    "width": 150.0,
+    "max_height": 155.0,
+    "font": 6.0,
+    "stroke": 0.35,
+    "dpi": 300.0
+  },
+  "nature_double": {
+    "width": 183.0,
+    "max_height": 247.0,
+    "font": 5.0,
+    "stroke": 0.25,
+    "dpi": 300.0
+  },
+  "nature_single": {
+    "width": 89.0,
+    "max_height": 247.0,
+    "font": 5.0,
+    "stroke": 0.25,
+    "dpi": 300.0
+  },
+  "nature_onehalf": {
+    "width": 120.0,
+    "max_height": 247.0,
+    "font": 5.0,
+    "stroke": 0.25,
+    "dpi": 300.0
+  },
+  "science_double": {
+    "width": 178.0,
+    "max_height": 230.0,
+    "font": 5.5,
+    "stroke": 0.3,
+    "dpi": 300.0
+  },
+  "slide_16x9": {
+    "width": 254.0,
+    "max_height": 143.0,
+    "font": 8.0,
+    "stroke": 0.5,
+    "dpi": 200.0
+  }
+}

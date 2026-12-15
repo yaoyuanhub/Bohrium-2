@@ -1,0 +1,139 @@
+{
+  "schema_version": "1.0.0",
+  "case_id": "demo-loop",
+  "diagram_type": "graphical_abstract",
+  "title": "示意数据 · 台架回环时间",
+  "subtitle": "仅展示两次读数，不作总体推断",
+  "layout": "four_stage",
+  "panels": [
+    {
+      "id": "problem",
+      "role": "problem",
+      "title": "比较问题",
+      "source_ref": {
+        "file": "note.md",
+        "location": "第1行",
+        "evidence": "两模式单次回环计时"
+      }
+    },
+    {
+      "id": "method",
+      "role": "method",
+      "title": "采集方法",
+      "source_ref": {
+        "file": "note.md",
+        "location": "第1行",
+        "evidence": "两模式单次回环计时"
+      }
+    },
+    {
+      "id": "results",
+      "role": "results",
+      "title": "回环时间",
+      "source_ref": {
+        "file": "readout.csv",
+        "location": "2–3行 delay_ms",
+        "evidence": "A 17 ms，B 11 ms"
+      }
+    },
+    {
+      "id": "conclusion",
+      "role": "conclusion",
+      "title": "解释范围",
+      "source_ref": {
+        "file": "note.md",
+        "location": "第1行",
+        "evidence": "两模式单次回环计时"
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "problem",
+      "panel": "problem",
+      "label": "两模式有何差异",
+      "entity_type": "problem",
+      "source_ref": {
+        "file": "note.md",
+        "location": "第1行",
+        "evidence": "两模式单次回环计时"
+      }
+    },
+    {
+      "id": "method",
+      "panel": "method",
+      "label": "各测一次",
+      "entity_type": "process",
+      "source_ref": {
+        "file": "note.md",
+        "location": "第1行",
+        "evidence": "两模式单次回环计时"
+      }
+    },
+    {
+      "id": "conclusion",
+      "panel": "conclusion",
+      "label": "B 本次更短",
+      "entity_type": "finding",
+      "source_ref": [
+        {
+          "file": "readout.csv",
+          "location": "2–3行 delay_ms",
+          "evidence": "A 17 ms，B 11 ms"
+        },
+        {
+          "file": "note.md",
+          "location": "第1行",
+          "evidence": "两模式单次回环计时"
+        }
+      ]
+    }
+  ],
+  "edges": [],
+  "sources": [
+    {
+      "id": "s0",
+      "file": "note.md",
+      "notes": "两模式单次回环计时"
+    },
+    {
+      "id": "s1",
+      "file": "readout.csv",
+      "notes": "A 17 ms，B 11 ms"
+    }
+  ],
+  "embedded_bars": [
+    {
+      "id": "timing",
+      "unit": "ms",
+      "items": [
+        {
+          "label": "A",
+          "value": 17
+        },
+        {
+          "label": "B",
+          "value": 11
+        }
+      ],
+      "panel": "results",
+      "source_ref": {
+        "file": "readout.csv",
+        "location": "2–3行 delay_ms",
+        "evidence": "A 17 ms，B 11 ms"
+      }
+    }
+  ],
+  "legend": [
+    {
+      "kind": "bar",
+      "label": "A",
+      "color": "#0072B2"
+    },
+    {
+      "kind": "bar",
+      "label": "B",
+      "color": "#009E73"
+    }
+  ]
+}

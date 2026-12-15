@@ -1,9 +1,7 @@
-lxml
-matplotlib
-numpy>=1.26,<2
-pandas>=2.1.4,<3
-Pillow
-PyMuPDF
-openpyxl>=3.0.10
-pdfplumber
-xlrd
+lxml>=4.9
+numpy>=1.22
+matplotlib>=3.6
+Pillow>=9
+PyMuPDF>=1.22
+openpyxl>=3
+pdfplumber>=0.10

@@ -1,0 +1,8 @@
+[
+  {
+    "op": "update_text",
+    "target_id": "node-method",
+    "new_text": "每种模式各测一次",
+    "reason": "补全计量对象"
+  }
+]

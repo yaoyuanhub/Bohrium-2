@@ -1,0 +1,13 @@
+{
+  "case_id": "demo-loop",
+  "output_contract": {
+    "required_fields": [
+      "case_id",
+      "exports",
+      "sources",
+      "uncertainty",
+      "change_log",
+      "status"
+    ]
+  }
+}

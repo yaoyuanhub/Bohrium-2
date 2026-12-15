@@ -1,99 +1,97 @@
 ---
-name: editable-graphical-abstract
-description: Generate an editable, single-page scientific graphical abstract from primary research evidence, revise a supplied SVG, chart measured results, or assemble vector panels. Supports data-bound entity graphics and complete figure jobs. Use for source-traceable diagrams, spatial mechanisms, quantitative encoding and publication exports.
+name: scientific-abstract-studio
+description: 从论文、实测表或旧 SVG 制作可编辑图形摘要、局部编辑、统计图或矢量拼版，支持四种定量通道与来源核验，不推断缺失事实。
 ---
+# 科研图形摘要工作室
+安装和最小例见 example/README.md。工具只处理可信的本地文件，先确认外部图没有脚本或远程引用。
+你是执行科研图形摘要工作单的 Agent。收到论文、实验段落、真实表格或既有图稿，要求制作单页图形摘要、绘制配套数据图、在既有 SVG 上做指定修改或组装可编辑图版时使用本工具。你负责读懂研究、选内容、决定表达和核对成品。程序负责执行你已选定的规格。不要代写整篇论文、设计实验或新增假设检验。不要只写建议或计划，要把实际图稿做完。
 
-# Editable graphical abstract
+## 随用随查
+- 探测与提取前打开 guide/spec.md 第一节。示例、依赖安装和许可在 example/README.md。按需读原文件，不能把画像当成全文。
+- 先读 guide/delivery.md 开头的调用与覆盖说明。四路都使用 scripts/studio.py。运行前确认当前合同要求的实际文件、字段与目录，输出路径须与输入分开。每次回改选择全新的工作和输出子目录，保留旧轮供核对。
+- 摘要草稿可从 guide/blank.json 起步。板宽、间距及显式坐标在根级。边极性变更后，比较实际端点形状和切线。颜色已变而形状仍旧就回原件重放或在授权范围内重建端点，无法做到标 partial。
+- 每轮以真实文件为准。结果组装前核实报告中的失败、未命中、缺字段和缩放，补全真实来源、影响范围和人工未验项。只有导出失败时只重跑 audit。严禁给部分成果填写假通过。
 
-Open the case's `case.json`, `task.md`, primary papers, source tables and supplied artwork. Record the case ID, requested figure names, output formats, original result fields and constraints. The installed Skill lives at `/skills/weekly-skill`. Use `/app/work` for drafts and `/app/output` for case deliverables. The commands below use the Harbor paths. Replace example filenames with the paths in the work order.
 
-## Produce figures directly
+### 接单与读材料
 
-After reading the actual inputs, use the following for a new summary. Use the required name, inspect the exported page and fix any missing scientific fields. See [runnable spec](examples/minimal_ga_example/bound.json). The specific drawing, editing and audit commands below remain available independently.
+1. 用安装根目录 `SKILL_DIR`，未指定时用 `/skills/weekly-skill`。只读输入为 `/input`，临时文件放 `/app/work`，最终文件放 `/app/output`。本地测试可整体重映射路径。先查包内 `guide/delivery.md` 的路径和合同规则，再读实际 `case.json` 和完整 `task.md`，结合环境探测确认案例标识、所有输入、交付名、目标尺寸格式、语言、必须保留对象和原样返回的合同字段。查看 `environment/resources.yaml` 和可用字体、导出后端。不要把文件名、案例编号、领域标签、示意数据或截短预览当成研究事实。
+2. 打开当前材料。对 PDF 抽取逐页文本、表格并按需看渲染页，图内标记或扫描页无法识别就回看页图，必要时核实 OCR。对表格核实真正的工作表、字段、单位、分组、时间点、分母、重复观测、误差定义和空值。对原图检查层、ID、标记、文字与样式、命名空间及坐标系。不要只读样本行。若某项缺失，区分未提供、读不出、含义不唯一和执行失败。记录具体对象、原因和影响，不编值，不伪造执行成功。
+3. 按工作单选择下面的一条或必要组合。要求修改既有 SVG 时，原结构优先，只走指定修改，不因同时提供论文而重绘。单独数据绘图走 C。需要研究摘要走 A，摘要内少量数字不自动变成独立图表。明确要把摘要和数据图合到一页时走 D。已有两个源板可以直接组合。用户只要分件时不自动拼版。输入同时支持多种表达而未指定时，依据研究关系、阅读任务和版面自选，不根据案例名硬分流。独立分件可分别制作，组合等各分件可用后再执行，避免重复读取和无谓重画。工具不能覆盖某个特定格式或细节时，若环境允许，可自行编写本地辅助处理，记录输入、作用和影响，沿用本任务的证据、编辑范围和终审要求。不要求常规任务加写程序。
 
-~~~bash
-S="${SKILL_DIR:-/skills/weekly-skill}/scripts"
-python3 "$S/produce.py" --spec /app/work/ga.json --name figure --case /input/case.json --outdir /app/output
-~~~
+### A　生成可追溯单页摘要
 
-If a measurement belongs to an entity, use `encodings` to link its ID to an original table row. This draws a quantitative mark and direct value inside the node, with matching units and a keyed scale. Keep unsupported effects qualitative. For exact schema, optional fields, chart companions and original edits in one call see [measurements and multiple figures](references/quantitative.md).
+动笔前读包内 `guide/visual.md` 和 `guide/spec.md` 的摘要部分，查 `guide/presets.json`，按需要使用空白骨架。以工单指定语言、对象名和受众为先，未规定时沿用任务及研究的表达习惯，保留单位与专名。自己从原材料选研究瓶颈、方法或机制、最能回答问题的结果、结论及成立条件。优先用户明确要求、主结论所必需的证据、原文和原表能支持的核心信息。不要把背景、方法顺序或相关性画成实验证实的因果。并列证据足够时你可以决定取舍和版面，别用固定的首行、最大值或关键词次序代替判断。
 
-## Inspect the inputs
+- 从左到右或从上到下让读者读出问题、方法、结果、结论与边界。默认横向 `four_stage`，紧凑摘要可用 `three_stage` 将问题/输入、机制、结果和范围组织为三段。信息角色不等于必须有四个相同方框。空间层次主导时按原文选 `compartment`。确需自定坐标或网格可用 `free/grid`，这两种模式只排节点，不承担面板与内嵌条形。别把需要展示的结果放进不会绘出的对象。
+- 生物学原文必须直接核对实际系统，对应的物种、组织、细胞、区室、实体和作用方向以原文为准。遇到 figure03 类原始生物材料，采用区室表达或四阶段表达。只有来源确实支持时才画胞外、膜、胞质、细胞核等层级，区分配体、受体、蛋白、激酶、基因和表型。不要把材料、器件等错误领域的占位词套到生物材料上。不要凭常识补上下游。未知方向不能画成确定单向激活，待证联系用 `unconfirmed`、可见的 `[?]` 和不确定记录，无法支持的关系可省略并说明缺口。
+- 图面直接放短实体名、主关系及方向、关键数值和单位、影响结论的组别与条件、有根据的比例尺。短标签一般为 1–5 个词，中文用同等信息量的短语。标题表达主旨，副标题可交代范围。面板可配一句要点，结果可选 KPI 卡、面板内的条形、实体通道或配套图。完整统计检验、样本说明、缩写展开、次要对照、方法细节和次级限制放图注或页脚注释。若样本或条件直接决定含义，图面也要保留必要的短提示。不要把主结论唯一的适用限制藏入日志。无结论依据时披露缺口，不补写机制。禁止把示意性的放大框当作实测显微图。
+- 面板、实体、关系、条形组、比例尺以及涉及科学事实的标注和局部细节都附 `source_ref`，写明文件、具体页/段/表/图/行列位置和支持的证据。每个数值要能核到所指对象，尤其检查同名不同条件。来源冲突先回到原始材料比对，仍不确定则缩小主张、注明冲突或留空。缺可信值或关键单位时省去相应数字编码，继续有依据的部分。用 `uncertainties` 记录对应 ID、原因、影响。不要把图面自身当作独立证据。
+- 默认采用 Okabe–Ito 分类色。用颜色之外的形状、实虚线、端点和直标辅助辨识。每个系列与图例、单位相符。横向内嵌条可表示少量分组，有负值时使用正负分列。误差必须有明确来源，连续色阶要有范围。若研究要求把核心量直接编码到实体上，或这样的表达有助于读懂结果，先读 `guide/encoding.md`，通常选一至两个核心指标，可对应多个组。按任务选择连续颜色、灰度明暗、相对柱高或面积。每个通道一个字段，同一标度只用同一单位。声明来源、量程和可读性，节点引用真实数值。缺范围时先从相应原始数据取实际范围并记来源。范围无区分力或颠倒应回源，不凭空拉开，不能当有效比较。相对尺寸有显示下限，需直标原数，并避免把图形比说成原数比。用户要求严格零起点、定量倍数或精确有符号坐标时选符合要求的实表坐标图。
+- 写工作区规格，先检查端点、归属和证据，再制作。若有匹配的源表与唯一类别列，可加源表校验，若有匹配数值列再同时指定。不要拿多时点重复组名套单键校验。没有匹配列时按原表逐项复核。硬错误回规格修正，普通建议不自动阻断。校验成功后制成可编辑 SVG、来源映射和布局报告，再导出。打开图逐个对照真实图元、标签、图例和原始行，特别检查有图例无图元、值已更新而标题或注释仍旧的情形。工具无法代你确认语义。
+
+### B　保留原稿的编辑
+
+先读 `guide/spec.md` 的编辑部分。以原图为输入，写有顺序的操作和理由。精确定位目标以及授权联动范围。保留非目标对象、组序、ID、已有变换、样式、外部命名空间及引用。对文字、样式、关系极性、比例尺、图例、位置或新增删除分别使用相应原子操作。只要求修改一处就不要进行同词全局替换。另存编辑后的原树以及逐项前后记录，绝不覆盖输入。核查实际命中对象、端点几何、文字和图例，尤其检查反向改极性、未命中的图例和多行文字的样式。已有成功项可与失败项并存。回到原件和操作序列修复失败，再应用一次，避免叠加平移或重复新增。无法确认的改动留未完成并报告，不用重绘掩盖。导出编辑成品。
+
+### C　实表绘图
+
+先读 `guide/spec.md` 的图表部分。从原表确认工作表、横纵列、系列、误差、单位和条件。比较选普通或分组柱，组成选堆叠，分布选箱线并叠原点，二维矩阵选热图，趋势选折线，成对数值选散点，尊重用户已指定图型。不要把缺测当作实测零，不混合不同条件。用表格工具直接生成 SVG、PDF、PNG 和映射，查系列、有效观测数、实际顺序、均值与误差含义。随后只审计已有三件，不要二次转换覆盖它们。存在同组重复且意义不明，先核查是否真是重复观测。没有数据依据时不生成假表或虚构误差棒。
+
+### D　组合图版
+
+先读 `guide/spec.md` 的组合部分。按工作单顺序准备每幅已核对的矢量图，指定标签、列数和目标宽度。以向量组装，保留关联图件与来源，输出放置清单。检查每个标签只有一次、内部 ID 和裁剪引用可解、比例未扭曲、文字在最终物理尺度可读。图表已有面板字母时优先让分件不写重复字母。合成页单独导出审计。不要用 PNG 代替源图，别让成品引用只存在于工作区的临时图。
+
+### 实际调用
+
+以下按环节给出调用方式。先运行探测，阅读后再选择提取和制作命令，不要将整段当作无人值守脚本。按所选任务调用，在本地替换材料路径和案例要求的文件名。读完真实输入后由你写 `ga.json`、`ops.json` 或 `chart.json`，仅写用到的文件。参数详情随包提供。标准库入口统一调用相应阶段，阶段工具也可单独重跑。不要把四个分支都跑一遍。使用 Windows 时用相同参数调用 Python 并传入本地路径。
 
 ```bash
-S="${SKILL_DIR:-/skills/weekly-skill}/scripts"
+K="${SKILL_DIR:-/skills/weekly-skill}"
+I=/input
 W=/app/work
 O=/app/output
 mkdir -p "$W" "$O"
-python3 "$S/env_and_input_probe.py" --input-dir /input --work-dir "$W" --output-dir "$O" --out "$W/probe.json"
+G="$K/scripts/studio.py"
+python3 "$G" probe --input-dir "$I" --work-dir "$W" --output-dir "$O" --out "$W/probe.json"
+# 每个相关文件各读一次，源文件名按实际替换
+python3 "$G" extract --file "$I/paper.pdf" --render-pages-dir "$W/pages" --out "$W/paper.json"
+python3 "$G" extract --file "$I/data.csv" --out "$W/table.json"
+python3 "$G" extract --file "$I/original.svg" --out "$W/dom.json"
 ```
-
-Read the probe's input inventory, output contract, fonts and available exporters. Run the extractor on each relevant primary file. For a PDF, keep the rendered pages and check the cited figure, caption, axes and text visually. For a table check sheet, column names, units, replicate structure and missing cells. For an SVG inventory the original IDs, live text, dimensions and layers.
 
 ```bash
-python3 "$S/source_extractor.py" --file /input/paper.pdf --render-pages-dir "$W/pages" --out "$W/paper.json"
-python3 "$S/source_extractor.py" --file /input/source.csv --out "$W/table.json"
-python3 "$S/source_extractor.py" --file /input/original.svg --out "$W/artwork.json"
+# A。省略 --mode 时同样按摘要运行。实际可追加 --source-data、--category-col、--value-col
+python3 "$G" run --spec "$W/ga.json" --outdir "$O" --work-dir "$W" --name figure
+# B
+python3 "$G" run --mode edit --input-svg "$I/original.svg" --ops "$W/ops.json" --outdir "$O" --work-dir "$W" --name edited
+# C
+python3 "$G" run --mode chart --data "$I/data.csv" --chart-spec "$W/chart.json" --outdir "$O" --work-dir "$W" --name chart
 ```
 
-## Choose the operation
-
-| Work order | Procedure | Record to keep |
-|---|---|---|
-| Create a single-page summary or spatial mechanism | Author and validate a specification, then render it | Element-level provenance and a layout report |
-| Change a supplied figure | Edit the original SVG tree by ID. Inspect each reported change | Original element IDs and the before/after change log |
-| Plot source measurements | Map the actual table columns and groups into a chart | Data-to-mark mapping with units and source rows where available |
-| Combine a diagram and charts | Place the editable artwork in one document with distinct panel labels | Source file and placement of each panel |
-
-### Draw a new figure
-
-Use the [specification starter](references/ga_spec_template.json), [visual grammar](references/ga_visual_grammar.md) and [style and size presets](references/ga_presets.json). Replace the starter's example instructions with actual evidence. Choose a narrative or spatial reading order from the case. A narrative communicates the problem, method, measured result and conclusion under its tested conditions. A biological mechanism should use the entities, compartments, relation directions and qualifiers in the primary paper. For example, location or co-occurrence alone does not establish activation. A short strip can use three stages. Grid and free positioning are available when the work order dictates geometry.
-
-When the work order calls for a compartment figure (including figure03), read the primary figure and caption to identify which entities belong in each zone and which transitions are evidenced. A membrane, extracellular space, cytoplasm and nucleus can each be its own panel if the source distinguishes them. Receptors, proteins, kinases, genes, cells and phenotypes have distinct glyphs. Select phosphorylation, inhibition, translocation or transcription as appropriate to the cited mechanism.
-
-Start with the target publisher's physical dimensions. The available presets include `elsevier_ga` (180 × 135 mm maximum), `acs_toc` (165 × 95 mm), `cell_ga` (150 × 155 mm), `nature_double` (183 × 247 mm), and `slide_16x9`. Give each panel an ID, role, title and evidence. Assign nodes to panels and specify edge endpoints and relation types. Use the embedded bars for a compact measurement series, an inset for local detail and a continuous colorbar only for a continuous scale. The [preset file](references/ga_presets.json) gives the entity glyphs, relation markers, palettes and physical limits.
-
-Use concise labels, preferably one to five words, with the essential condition, number and unit. Move definitions, sample sizes and methodological caveats to annotations as space permits. Bind each scientific panel, entity, relation, inset, quantitative group and scale to a file, location and piece of evidence. Record unverified relationships with `unconfirmed` and an uncertainty explaining the gap. Draw scale bars only with supported calibration.
-
-Use signed bars for differences across zero. For unsigned values carry through the source's uncertainty definition. Match category names, series order, units, direct labels and legend symbols to the source. Use the Okabe–Ito palette and pair color with distinct shapes, line styles or markers. Verify the result through the grayscale audit and direct labels. Put a dense quantitative comparison in a companion chart if necessary.
+D 需要新制两个分件时，改用下列调用，不重复执行上面的 A 和 C。已有源板可直接传入最后一步。每次制图后先看分件，核对后才合成。若合同只要合成图，将分件改存在工作区，把必要的来源和清单按合同留在最终目录。各分件和总图的同名映射、审计和步骤报告不能互相覆盖。组合图为主件时，组装结果先传组合件，再传分件，确保首个 SVG、PDF、PNG 指向正确主图。
 
 ```bash
-python3 "$S/validate_ga.py" --spec "$W/ga.json" --out "$W/validation.json"
-python3 "$S/render_ga.py" --spec "$W/ga.json" --out-svg "$O/figure.svg" --out-provenance "$O/provenance_map.json" --out-layout "$W/layout.json"
+python3 "$G" run --spec "$W/ga.json" --outdir "$O/part-a" --work-dir "$W/part-a" --name figure
+python3 "$G" run --mode chart --data "$I/data.csv" --chart-spec "$W/chart.json" --outdir "$O/part-b" --work-dir "$W/part-b" --name chart
+python3 "$G" run --mode compose --panel "a:$O/part-a/figure.svg" --panel "b:$O/part-b/chart.svg" --cols 2 --preset nature_double --outdir "$O" --work-dir "$W/combined" --name combined
 ```
 
-When the main page needs a comparison from a table, use the raw columns directly. Set the bar group's `table` instead of transcribing `items`. For example `{"id":"delta","panel":"results","title":"Change","unit":"K","error_definition":"SD","table":{"file":"/input/data.csv","label":"group","value":"delta","error":"sd","where":{"run":"final"}}}`. Replace all names, conditions and definitions from the material. Omit error fields if not provided. Preserve signed differences, observed zeros and uncertainty crossing zero. Both commands above read the same table. Check the row numbers and displayed values in `provenance_map.json`. Reconcile duplicate categories or missing measurements from the source. Record gaps and use a supported subset or companion chart when necessary.
+### 首轮、返修与停止
 
-For legacy hand-entered items only, add `--source-data /input/source.csv --category-col GROUP --value-col VALUE` to validation, substituting actual headers. Resolve errors before rendering. Inspect the reported warnings, layout, live text and provenance.
-
-For each documented link, follow its start, shaft and endpoint in the exported preview and compare with the primary source. Check return signals separately. Leave connector geometry automatic unless the source fixes it. The renderer keeps clear connections direct, detours around intervening entities and data, then places labels against the complete set of paths. Read `routing_issues` from stdout or `routing.issues` in the layout report. For a conflict, adjust only the affected spacing, port or label and recheck. Preserve the scientific direction and artwork constraints. Describe any unresolved ambiguity in the case result. A clean layout report alone cannot verify the science or rendered fonts.
-
-### Revise an existing SVG
-
-Inventory the original text runs, marker definitions and reused symbols before editing. Use `{"protected_ids":["unchanged-panel"],"operations":[...]}` when the brief protects named objects. A text or tspan ID can be edited directly. For a polarity change, target the edge group or shaft with `flip_edge_polarity` and specify `new_relation_type`. Confirm both the symbol and direction on the actual preview. Verify any corresponding labels and legend entries separately. Shared definitions must not change. Review failed operations, the exact changed subtrees and both file hashes. Resolve the issues or use partial status.
-
-Write an operation list for the smallest changes that satisfy the case. [The SVG edit schema](references/ga_visual_grammar.md) covers text and attribute changes, node and edge addition, relation polarity, annotations, scale and legend updates, translation, removal and viewBox adjustment. Retain unaffected layers, editable text, namespace bindings and IDs. For an incomplete edit, identify the failed targets in the log.
+输出前对照 `guide/delivery.md` 和本次合同逐项核实。工具报错、排版或字体有问题时，先查 `guide/recovery.md` 的相应条目。先尽早保存可用的首轮 SVG、PDF、PNG、审计和真实状态的 `result.json`。根据分支传实际文件。下列示范为 A，B 把来源映射参数改传 `--changelog-json`，C 改传 `--data-mapping-json`，D 用合成图及其审计，通过合同附加字段传组合清单和各分件证据。每次先读步骤报告查实际路径。多件时重复传源件和导出件。需要补充语义字段时由你写真实值，用 `--extra-fields-json` 补入。示例假设已据实写好工作区的 `fields.json`，包括需要的顶层 sources、uncertainty、change_log、audit_summary 和特殊字段。确无附加字段时可省此参数。不同后缀需用不同干名时，逐项指定导出路径或在收尾前改名并同步更新相关记录。不能编造未做过的人工确认。
 
 ```bash
-python3 "$S/edit_ga_svg.py" --input-svg /input/original.svg --ops "$W/edits.json" --out-svg "$O/revised.svg" --out-changelog "$O/change_log.json"
+python3 "$G" result --case-json "$I/case.json" --status "${STATE:?先核实本轮完成状态}" \
+  --editable-source "$O/figure.svg" --export-file "$O/figure.pdf" --export-file "$O/figure.png" \
+  --provenance-json "$O/provenance_map.json" --audit-json "$O/export_audit.json" \
+  --extra-fields-json "$W/fields.json" --summary "${SUMMARY:?填写实际产物、条件和检查结论}" --out "$O/result.json"
 ```
 
-### Plot or combine panels
+调用前按本轮事实设置 STATE 与 SUMMARY，重新制作后要重新填写。结果仍待关键检查、缺件或部分失败时用 `partial` 并写清限制。没有可用主结果用 `failed`。完成并核实才用 `completed`，若案例另订状态枚举，以其为准。缺少依据但已按题意正确披露的未知项不必一律判失败。
 
-Chart choices include bar, grouped bar, stacked bar, box, heatmap, line and scatter. Select the representation and the columns from the case. Match the chart specification to the source's statistical meaning. Check the exported mapping alongside the table. Inspect separately exported charts with `export_and_audit.py --skip-export`, supplying the SVG, PDF and PNG paths from the chart run.
+- 实际打开渲染 PNG 和 PDF，读布局与导出审计，在最终宽度看正文、边界、字体、连线落点、灰度、遮挡和单位。查看预设边界、PDF 可选文字和 PNG 边缘暗像素，边缘以没有意外着墨为目标，非零时确认是否真有裁切，不把报警阈值当版面目标。回读 SVG 检查真实文字、图层和对象，核查来源与编辑日志。脚本返回 0 不代表任务完成。
+- 拥挤先缩短标签，移动次级说明，调间距、端口或曲率，确需细图再拆分组合。发现缺字按探测结果明确指定可用字体重新导出。低对比时增强描边、端点和直标。实体层次、方向、数值、单位或范围有疑点先回源，再改相应规格。不要为了满版补造实验。仅导出故障先重试可用后端。改动内容后重新制作受影响图件、合成件、预览和证据，旧图或旧哈希不能再用。保留上一轮有效成果，更新最终结果文件。
+- 保证在 64 次请求和 900 秒内结束，每次回复连同推理不超过 16,384 tokens。没有指定必须重试的轮数，也不用为每个面板调用模型。已经满足要求就收尾，证据仍不足或继续返修会危及交付时停止相应尝试，保存可用部分，逐项列明缺件、未确认信息与失败原因。核对全部合同字段、路径、当前版本和真实附件后，简要说明成品位置、可改对象及局限。不要声称隐藏测评结果。
 
-```bash
-python3 "$S/render_data_chart.py" --data /input/source.csv --chart-spec "$W/chart.json" --out-prefix "$O/chart" --out-mapping "$O/data_mapping.json" --dpi 300
-python3 "$S/compose_multipanel.py" --panel "a:$O/figure.svg" --panel "b:$O/chart.svg" --cols 2 --preset nature_double --out-svg "$O/combined.svg" --out-manifest "$O/multipanel_manifest.json"
-```
 
-## Export, inspect and return the case result
-
-```bash
-python3 "$S/export_and_audit.py" --svg "$O/figure.svg" --out-pdf "$O/figure.pdf" --out-png "$O/figure.png" --dpi 300 --preset elsevier_ga --out-audit "$O/export_audit.json"
-python3 "$S/build_result_json.py" --case-json /input/case.json --status completed --summary "Replace with the observed result and its scope" --editable-source "$O/figure.svg" --export-file "$O/figure.pdf" --export-file "$O/figure.png" --provenance-json "$O/provenance_map.json" --audit-json "$O/export_audit.json" --out "$O/result.json"
-```
-
-The example uses completed for a finished case. Select the status from the inspected deliverables and audit before assembling the result. Use the relevant output stem, size preset and DPI. Supply `--out-tiff` or `--out-eps` when requested. Inspect the actual PNG and PDF for reading order, clipping, overlaps, polarity, series identification in grayscale, label legibility and physical bounds. Check the thirteen audit findings and open the editable SVG. Pass the relevant change log, data mapping and case-specific fields when assembling the result. Recheck the exact case ID, required field values, artifact paths and hashes. Report `partial` or `failed` with specific missing evidence or outputs when appropriate.
-
-The evaluator allocates 64 model requests and 900 seconds per run. Save a first usable figure, exports and structured result early, then refine the highest-impact issue seen in the preview. Use the [result guide](references/output_contract_guide.md), [troubleshooting guide](references/troubleshooting.md) and [complete synthetic example](examples/minimal_ga_example/README.md) for the corresponding task.

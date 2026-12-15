@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0",
+  "case_id": "",
+  "title": "",
+  "diagram_type": "graphical_abstract",
+  "layout": "four_stage",
+  "h_gap": 34,
+  "v_gap": 24,
+  "show_stage_arrows": true,
+  "panels": [],
+  "nodes": [],
+  "edges": [],
+  "embedded_bars": [],
+  "insets": [],
+  "legend": [],
+  "annotations": [],
+  "sources": [],
+  "uncertainties": []
+}
