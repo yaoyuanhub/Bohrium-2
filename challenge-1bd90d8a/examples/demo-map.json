@@ -1,0 +1,368 @@
+{
+  "case_id": "lesson",
+  "cell_to_marks": {
+    "T|R1|alpha": [
+      "alphaR1_y"
+    ],
+    "T|R1|alpha_se": [
+      "alphaR1_error"
+    ],
+    "T|R1|tile": [
+      "alphaR1_x"
+    ],
+    "T|R2|alpha": [
+      "alphaR2_y"
+    ],
+    "T|R2|alpha_se": [
+      "alphaR2_error"
+    ],
+    "T|R2|tile": [
+      "alphaR2_x"
+    ]
+  },
+  "legend_entries": [
+    {
+      "label": "Distance (SEM)",
+      "legend_id": "keyalpha",
+      "series_id": "alpha",
+      "source_locators": [
+        {
+          "locator": "invented data with symmetric SEM",
+          "source_id": "S"
+        }
+      ],
+      "style": {
+        "color": "#174A72",
+        "line_dash": "solid",
+        "symbol": "circle"
+      },
+      "svg_id": "legend-alpha"
+    }
+  ],
+  "mappings": [
+    {
+      "channel": "x",
+      "field": "tile",
+      "mapping_id": "alphaR1_x",
+      "mark_id": "alphaR1",
+      "raw": "North",
+      "row_id": "R1",
+      "scale_id": "X",
+      "series_id": "alpha",
+      "source_locators": [
+        {
+          "locator": "record 1 field tile",
+          "source_id": "S"
+        }
+      ],
+      "table_id": "T",
+      "unit": "unitless",
+      "value": "North"
+    },
+    {
+      "channel": "y",
+      "expected_coordinate": 346.0,
+      "field": "alpha",
+      "mapping_id": "alphaR1_y",
+      "mark_id": "alphaR1",
+      "raw": "1.80",
+      "row_id": "R1",
+      "scale_id": "Y",
+      "series_id": "alpha",
+      "source_locators": [
+        {
+          "locator": "record 1 field alpha",
+          "source_id": "S"
+        }
+      ],
+      "table_id": "T",
+      "unit": "mm",
+      "value": 1.8
+    },
+    {
+      "channel": "error",
+      "expected_length": 0.0,
+      "field": "alpha_se",
+      "mapping_id": "alphaR1_error",
+      "mark_id": "alphaR1",
+      "raw": "0.00",
+      "row_id": "R1",
+      "scale_id": "Y",
+      "series_id": "alpha",
+      "source_locators": [
+        {
+          "locator": "record 1 field alpha_se",
+          "source_id": "S"
+        }
+      ],
+      "table_id": "T",
+      "unit": "mm",
+      "value": 0.0
+    },
+    {
+      "channel": "x",
+      "field": "tile",
+      "mapping_id": "alphaR2_x",
+      "mark_id": "alphaR2",
+      "raw": "South",
+      "row_id": "R2",
+      "scale_id": "X",
+      "series_id": "alpha",
+      "source_locators": [
+        {
+          "locator": "record 2 field tile",
+          "source_id": "S"
+        }
+      ],
+      "table_id": "T",
+      "unit": "unitless",
+      "value": "South"
+    },
+    {
+      "channel": "y",
+      "expected_coordinate": 304.0,
+      "field": "alpha",
+      "mapping_id": "alphaR2_y",
+      "mark_id": "alphaR2",
+      "raw": "3.20",
+      "row_id": "R2",
+      "scale_id": "Y",
+      "series_id": "alpha",
+      "source_locators": [
+        {
+          "locator": "record 2 field alpha",
+          "source_id": "S"
+        }
+      ],
+      "table_id": "T",
+      "unit": "mm",
+      "value": 3.2
+    },
+    {
+      "channel": "error",
+      "expected_length": 4.5,
+      "field": "alpha_se",
+      "mapping_id": "alphaR2_error",
+      "mark_id": "alphaR2",
+      "raw": "0.15",
+      "row_id": "R2",
+      "scale_id": "Y",
+      "series_id": "alpha",
+      "source_locators": [
+        {
+          "locator": "record 2 field alpha_se",
+          "source_id": "S"
+        }
+      ],
+      "table_id": "T",
+      "unit": "mm",
+      "value": 0.15
+    }
+  ],
+  "mark_to_cells": {
+    "alphaR1": [
+      "alphaR1_error",
+      "alphaR1_x",
+      "alphaR1_y"
+    ],
+    "alphaR2": [
+      "alphaR2_error",
+      "alphaR2_x",
+      "alphaR2_y"
+    ]
+  },
+  "marks": [
+    {
+      "mark_id": "alphaR1",
+      "mark_type": "bar",
+      "row_id": "R1",
+      "series_id": "alpha",
+      "source_locators": [
+        {
+          "locator": "record 1",
+          "source_id": "S"
+        }
+      ],
+      "svg_id": "m-alphaR1"
+    },
+    {
+      "mark_id": "alphaR2",
+      "mark_type": "bar",
+      "row_id": "R2",
+      "series_id": "alpha",
+      "source_locators": [
+        {
+          "locator": "record 2",
+          "source_id": "S"
+        }
+      ],
+      "svg_id": "m-alphaR2"
+    }
+  ],
+  "scales": [
+    {
+      "axis": "x",
+      "domain": [
+        "North",
+        "South"
+      ],
+      "label": "Region",
+      "label_svg_id": "axis-x",
+      "range": [
+        100,
+        700
+      ],
+      "scale_id": "X",
+      "source_locators": [
+        {
+          "locator": "invented data with symmetric SEM",
+          "source_id": "S"
+        }
+      ],
+      "tick_svg_ids": {
+        "North": "tick-X-0",
+        "South": "tick-X-1"
+      },
+      "type": "band",
+      "unit": "unitless"
+    },
+    {
+      "axis": "y",
+      "domain": [
+        0,
+        10
+      ],
+      "label": "Distance (mm)",
+      "label_svg_id": "axis-y",
+      "range": [
+        400,
+        100
+      ],
+      "scale_id": "Y",
+      "source_locators": [
+        {
+          "locator": "invented data with symmetric SEM",
+          "source_id": "S"
+        }
+      ],
+      "type": "linear",
+      "unit": "mm"
+    }
+  ],
+  "schema_version": "1.0",
+  "series": [
+    {
+      "error": {
+        "field": "alpha_se",
+        "kind": "SEM",
+        "representation": "symmetric"
+      },
+      "label": "Distance (SEM)",
+      "row_ids": [
+        "R1",
+        "R2"
+      ],
+      "series_id": "alpha",
+      "source_locators": [
+        {
+          "locator": "invented data with symmetric SEM",
+          "source_id": "S"
+        }
+      ],
+      "style": {
+        "color": "#174A72",
+        "line_dash": "solid",
+        "symbol": "circle"
+      },
+      "table_id": "T",
+      "x_field": "tile",
+      "y_field": "alpha"
+    }
+  ],
+  "sources": [
+    {
+      "kind": "table",
+      "path": "synthetic://teaching",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source_id": "S"
+    }
+  ],
+  "tables": [
+    {
+      "columns": [
+        {
+          "label": "tile",
+          "name": "tile",
+          "source_column": "A",
+          "unit": "unitless"
+        },
+        {
+          "label": "alpha",
+          "name": "alpha",
+          "source_column": "B",
+          "unit": "mm"
+        },
+        {
+          "label": "alpha_se",
+          "name": "alpha_se",
+          "source_column": "C",
+          "unit": "mm"
+        }
+      ],
+      "locator": "records",
+      "rows": [
+        {
+          "cells": {
+            "alpha": {
+              "raw": "1.80",
+              "status": "present",
+              "unit": "mm",
+              "value": 1.8
+            },
+            "alpha_se": {
+              "raw": "0.00",
+              "status": "present",
+              "unit": "mm",
+              "value": 0.0
+            },
+            "tile": {
+              "raw": "North",
+              "status": "present",
+              "unit": "unitless",
+              "value": "North"
+            }
+          },
+          "row_id": "R1",
+          "source_row": "1"
+        },
+        {
+          "cells": {
+            "alpha": {
+              "raw": "3.20",
+              "status": "present",
+              "unit": "mm",
+              "value": 3.2
+            },
+            "alpha_se": {
+              "raw": "0.15",
+              "status": "present",
+              "unit": "mm",
+              "value": 0.15
+            },
+            "tile": {
+              "raw": "South",
+              "status": "present",
+              "unit": "unitless",
+              "value": "South"
+            }
+          },
+          "row_id": "R2",
+          "source_row": "2"
+        }
+      ],
+      "source_id": "S",
+      "table_id": "T"
+    }
+  ],
+  "uncertainties": []
+}
